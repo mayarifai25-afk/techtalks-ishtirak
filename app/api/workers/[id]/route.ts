@@ -3,7 +3,7 @@ import { requireAdmin } from "@/lib/session";
 import { uuidSchema, workerUpdateSchema } from "@/lib/validation";
 import { getWorker, updateWorker } from "@/lib/workers";
 
-export const dynamic = "force-dynamic";
+
 type Ctx = { params: Promise<{ id: string }> };
 
 // API-20: one worker (Admin only)

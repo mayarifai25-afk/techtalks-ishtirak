@@ -7,14 +7,14 @@ import { errText, useI18n } from "@/i18n/provider";
 
 type Worker = {
   id: string; fullName: string; phone: string; email: string | null; accountStatus: "ACTIVE" | "DEACTIVATED";
-  area: string | null; jobTitle: string | null; hireDate: string | null;
+  jobTitle: string | null; hireDate: string | null;
 };
-type ListData = { items: Worker[]; total: number; page: number; pageSize: number; areas: string[] };
+type ListData = { items: Worker[]; total: number; page: number; pageSize: number };
 type Modal = { type: "add" } | { type: "edit" | "view" | "toggle"; worker: Worker } | null;
-type Fields = { fullName: string; phone: string; email: string; password: string; area: string; jobTitle: string; hireDate: string };
+type Fields = { fullName: string; phone: string; email: string; password: string; jobTitle: string; hireDate: string };
 type Errs = Partial<Record<keyof Fields, string>>;
 
-const EMPTY: Fields = { fullName: "", phone: "", email: "", password: "", area: "", jobTitle: "", hireDate: "" };
+const EMPTY: Fields = { fullName: "", phone: "", email: "", password: "", jobTitle: "", hireDate: "" };
 const PAGE_SIZE = 10;
 
 async function call(url: string, init?: RequestInit) {
@@ -34,7 +34,6 @@ function validate(f: Fields, mode: "add" | "edit"): Errs {
     if (f.password.length < 8) e.password = f.password ? "PASSWORD_SHORT" : "REQUIRED";
     else if (f.password.length > 72) e.password = "PASSWORD_LONG";
   }
-  if (f.area.trim().length > 100) e.area = "TOO_LONG";
   if (f.jobTitle.trim().length > 100) e.jobTitle = "TOO_LONG";
   return e;
 }
@@ -47,12 +46,12 @@ export function WorkersView() {
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
-  const [area, setArea] = useState("");
   const [page, setPage] = useState(1);
   const [reload, setReload] = useState(0);
   const [data, setData] = useState<ListData | null>(null);
   const [res, setRes] = useState<{ key: string; err: string } | null>(null);
-  const key = `${q}|${status}|${area}|${page}|${reload}`;
+
+  const key = `${q}|${status}|${page}|${reload}`;
   const loading = res?.key !== key;
   const loadErr = res?.key === key ? res.err : "";
   const [modal, setModal] = useState<Modal>(() => (sp.get("new") === "1" ? { type: "add" } : null));
@@ -74,7 +73,6 @@ export function WorkersView() {
     const params = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) });
     if (q) params.set("search", q);
     if (status) params.set("status", status);
-    if (area) params.set("area", area);
     fetch(`/api/workers?${params}`, { signal: ctrl.signal })
       .then((r) => r.json())
       .then((j) => {
@@ -84,7 +82,7 @@ export function WorkersView() {
       .catch((e) => { if (e.name !== "AbortError") setRes({ key, err: t("wk.loadError") }); });
     return () => ctrl.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, status, area, page, reload, key]);
+  }, [q, status, page, reload, key]);
 
   // Opened from the dashboard "Add Worker" quick action (?new=1): the modal state starts open, here we clean the URL.
   useEffect(() => {
@@ -103,7 +101,7 @@ export function WorkersView() {
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const from = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
   const to = Math.min(page * PAGE_SIZE, total);
-  const hasFilters = !!(q || status || area);
+  const hasFilters = !!(q || status);
 
   async function toggleStatus(w: Worker) {
     const next = w.accountStatus === "ACTIVE" ? "DEACTIVATED" : "ACTIVE";
@@ -135,10 +133,6 @@ export function WorkersView() {
               <option value="ACTIVE">{t("wk.active")}</option>
               <option value="DEACTIVATED">{t("wk.deactivated")}</option>
             </select>
-            <select value={area} onChange={(e) => { setArea(e.target.value); setPage(1); }} aria-label={t("wk.col.area")}>
-              <option value="">{t("wk.allAreas")}</option>
-              {data?.areas.map((a) => <option key={a} value={a}>{a}</option>)}
-            </select>
             <span className="sp"><button className="btn" onClick={() => setModal({ type: "add" })}><Icon name="plus" />{t("wk.add")}</button></span>
           </div>
 
@@ -152,7 +146,7 @@ export function WorkersView() {
             <div className="tw" style={{ opacity: loading ? 0.6 : 1 }}>
               <table>
                 <thead>
-                  <tr>{(["worker", "phone", "email", "area", "job", "hired", "status", "actions"] as const).map((c) => <th key={c}>{t(`wk.col.${c}`)}</th>)}</tr>
+                  <tr>{(["worker", "phone", "email", "job", "hired", "status", "actions"] as const).map((c) => <th key={c}>{t(`wk.col.${c}`)}</th>)}</tr>
                 </thead>
                 <tbody>
                   {data.items.map((w) => (
@@ -160,7 +154,6 @@ export function WorkersView() {
                       <td data-l={t("wk.col.worker")}><b>{w.fullName}</b></td>
                       <td data-l={t("wk.col.phone")} dir="ltr" style={{ unicodeBidi: "isolate" }}>{w.phone}</td>
                       <td data-l={t("wk.col.email")}>{w.email ?? "—"}</td>
-                      <td data-l={t("wk.col.area")}>{w.area ?? "—"}</td>
                       <td data-l={t("wk.col.job")}>{w.jobTitle ?? "—"}</td>
                       <td data-l={t("wk.col.hired")}>{fmtDate(w.hireDate)}</td>
                       <td data-l={t("wk.col.status")}>{badge(w.accountStatus)}</td>
@@ -199,7 +192,6 @@ export function WorkersView() {
           <WorkerForm
             mode={modal.type}
             worker={modal.type === "edit" ? modal.worker : undefined}
-            areas={data?.areas ?? []}
             onCancel={() => setModal(null)}
             onDone={(msg) => { setModal(null); notify(msg); setReload((x) => x + 1); }}
           />
@@ -213,7 +205,6 @@ export function WorkersView() {
             <div><small>{t("wk.col.status")}</small>{badge(modal.worker.accountStatus)}</div>
             <div><small>{t("wk.col.phone")}</small><span dir="ltr" style={{ unicodeBidi: "isolate" }}>{modal.worker.phone}</span></div>
             <div><small>{t("wk.col.email")}</small>{modal.worker.email ?? "—"}</div>
-            <div><small>{t("wk.col.area")}</small>{modal.worker.area ?? "—"}</div>
             <div><small>{t("wk.col.job")}</small>{modal.worker.jobTitle ?? "—"}</div>
             <div><small>{t("wk.col.hired")}</small>{fmtDate(modal.worker.hireDate)}</div>
           </div>
@@ -252,11 +243,11 @@ function Overlay({ title, onClose, children }: { title: string; onClose: () => v
   );
 }
 
-function WorkerForm({ mode, worker, areas, onCancel, onDone }: { mode: "add" | "edit"; worker?: Worker; areas: string[]; onCancel: () => void; onDone: (msg: string) => void }) {
+function WorkerForm({ mode, worker, onCancel, onDone }: { mode: "add" | "edit"; worker?: Worker; onCancel: () => void; onDone: (msg: string) => void }) {
   const { t } = useI18n();
   const [f, setF] = useState<Fields>(worker ? {
     fullName: worker.fullName, phone: worker.phone, email: worker.email ?? "", password: "",
-    area: worker.area ?? "", jobTitle: worker.jobTitle ?? "", hireDate: worker.hireDate ?? "",
+    jobTitle: worker.jobTitle ?? "", hireDate: worker.hireDate ?? "",
   } : EMPTY);
   const [errs, setErrs] = useState<Errs>({});
   const [general, setGeneral] = useState("");
@@ -272,8 +263,8 @@ function WorkerForm({ mode, worker, areas, onCancel, onDone }: { mode: "add" | "
     if (Object.keys(v).length) return;
     setBusy(true);
     const body = mode === "add"
-      ? { fullName: f.fullName, phone: f.phone, email: f.email, password: f.password, area: f.area, jobTitle: f.jobTitle, hireDate: f.hireDate }
-      : { fullName: f.fullName, phone: f.phone, email: f.email, area: f.area, jobTitle: f.jobTitle, hireDate: f.hireDate, ...(f.password ? { password: f.password } : {}) };
+      ? { fullName: f.fullName, phone: f.phone, email: f.email, password: f.password, jobTitle: f.jobTitle, hireDate: f.hireDate }
+      : { fullName: f.fullName, phone: f.phone, email: f.email, jobTitle: f.jobTitle, hireDate: f.hireDate, ...(f.password ? { password: f.password } : {}) };
     const r = await call(mode === "add" ? "/api/workers" : `/api/workers/${worker!.id}`, { method: mode === "add" ? "POST" : "PATCH", body: JSON.stringify(body) });
     setBusy(false);
     if (r.ok) return onDone(t(mode === "add" ? "wk.created" : "wk.updated"));
@@ -282,11 +273,11 @@ function WorkerForm({ mode, worker, areas, onCancel, onDone }: { mode: "add" | "
     else setGeneral(errText(t, r.json?.error?.code) === t("err.invalid") ? t("err.generic") : errText(t, r.json?.error?.code));
   }
 
-  const field = (k: keyof Fields, label: string, opts: { type?: string; ltr?: boolean; hint?: string; list?: string; autoComplete?: string } = {}) => (
+  const field = (k: keyof Fields, label: string, opts: { type?: string; ltr?: boolean; hint?: string; autoComplete?: string } = {}) => (
     <div>
       <label htmlFor={`wf-${k}`}>{label}{(k === "fullName" || k === "phone" || (k === "password" && mode === "add")) && <span className="req"> *</span>}</label>
       <input id={`wf-${k}`} type={opts.type ?? "text"} value={f[k]} onChange={set(k)} className={errs[k] ? "bad" : ""} aria-invalid={!!errs[k]}
-        dir={opts.ltr ? "ltr" : undefined} list={opts.list} autoComplete={opts.autoComplete ?? "off"} maxLength={k === "password" ? 72 : 254} />
+        dir={opts.ltr ? "ltr" : undefined} autoComplete={opts.autoComplete ?? "off"} maxLength={k === "password" ? 72 : 254} />
       {errs[k] ? <span className="fe">{errText(t, errs[k])}</span> : opts.hint ? <span className="fe" style={{ color: "var(--n)" }}>{opts.hint}</span> : null}
     </div>
   );
@@ -298,11 +289,9 @@ function WorkerForm({ mode, worker, areas, onCancel, onDone }: { mode: "add" | "
         {field("phone", t("wk.f.phone"), { type: "tel", ltr: true })}
         {field("email", t("wk.f.email"), { type: "email", ltr: true })}
         {field("password", t(mode === "add" ? "wk.f.password" : "wk.f.passwordNew"), { type: "password", ltr: true, hint: t("wk.f.passwordHint"), autoComplete: "new-password" })}
-        {field("area", t("wk.f.area"), { list: "area-list" })}
         {field("jobTitle", t("wk.f.job"))}
         {field("hireDate", t("wk.f.hired"), { type: "date" })}
       </div>
-      <datalist id="area-list">{areas.map((a) => <option key={a} value={a} />)}</datalist>
       {general && <div className="note e" style={{ marginTop: 12 }}>{general}</div>}
       <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 18 }}>
         <button type="button" className="btn o" onClick={onCancel}>{t("c.cancel")}</button>

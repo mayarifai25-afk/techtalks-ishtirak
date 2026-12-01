@@ -39,6 +39,5 @@ export const workers = pgTable("workers", {
   userId: uuid("user_id").notNull().unique().references(() => users.id, { onDelete: "restrict" }),
   hireDate: date("hire_date"),
   jobTitle: text("job_title"),
-  // Added on top of TDD v1.0 by team decision (shown in the workers table and filters).
-  area: text("area"),
+
 });
