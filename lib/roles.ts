@@ -31,8 +31,10 @@ export function isUserRole(value: unknown): value is UserRole {
   return userRoles.some((role) => role === value);
 }
 
+// Every role signs in with email + password. Customers prove their email
+// with a one-time code only while registering.
 export function allowsPasswordAuthentication(role: UserRole): boolean {
-  return role === "worker" || role === "admin";
+  return userRoles.some((allowed) => allowed === role);
 }
 
 export function allowsCustomerOtpAuthentication(role: UserRole): boolean {

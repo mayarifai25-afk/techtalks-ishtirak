@@ -2,14 +2,13 @@ import { randomUUID } from "node:crypto";
 import { betterAuth, type BetterAuthOptions, type BetterAuthPlugin } from "better-auth";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { APIError, createAuthMiddleware } from "better-auth/api";
-import { emailOTP, phoneNumber } from "better-auth/plugins";
+import { emailOTP } from "better-auth/plugins";
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { customers } from "@/db/customer-table";
 import * as schema from "@/db/schema";
 import { account, session, users, verification } from "@/db/schema";
 import { sendPasswordEmail, sendVerificationOtpEmail } from "@/lib/email";
-import { sendPhoneVerificationOtp } from "@/lib/phone";
 import {
   enforceAuthRateLimit,
   getRequestIp,
@@ -31,7 +30,6 @@ import {
 } from "@/lib/auth-user-records";
 import { workers } from "@/db/worker-table";
 import {
-  isLebanesePhoneNumber,
   normalizeCustomerOtpIdentifier,
   normalizeLebanesePhoneNumber,
 } from "@/lib/customer-identifier";
@@ -42,7 +40,6 @@ export const internalStaffUserIdHeader = "x-ishtirak-staff-user-id";
 export const internalWorkerIdHeader = "x-ishtirak-worker-id";
 const customerNameHeader = "x-ishtirak-customer-name";
 const customerAddressHeader = "x-ishtirak-customer-address";
-export const authIntentHeader = "x-ishtirak-intent";
 
 const hideUnusedImageField = {
   id: "hide-unused-user-image",
@@ -398,6 +395,13 @@ export const auth = betterAuth({
         }
       }
 
+      // ------------------------------------------------------------------
+      // Customer REGISTRATION OTP.
+      // The email OTP is used only to register a new customer, so if the
+      // email already exists (any letter case) we refuse BEFORE sending or
+      // verifying a code. This also stops OTP being used as a login for
+      // existing accounts.
+      // ------------------------------------------------------------------
       if (
         context.path === "/email-otp/send-verification-otp" ||
         context.path === "/sign-in/email-otp"
@@ -432,6 +436,43 @@ export const auth = betterAuth({
         }
 
         const [existingUser] = await db
+          .select({ id: users.id })
+          .from(users)
+          .where(sql`lower(${users.email}) = ${email}`)
+          .limit(1);
+        if (existingUser) throw accountExists();
+      }
+
+      // ------------------------------------------------------------------
+      // CUSTOMER forgot password: OTP by email.
+      // Staff (worker/admin) and unknown emails get the same silent success
+      // on "request" and a generic error on "reset", so nothing leaks.
+      // ------------------------------------------------------------------
+      if (
+        context.path === "/email-otp/request-password-reset" ||
+        context.path === "/email-otp/reset-password"
+      ) {
+        const email =
+          typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+        if (!email) throw invalidIdentifier();
+        body.email = email;
+
+        const requesting = context.path === "/email-otp/request-password-reset";
+        const limit = requesting
+          ? authRateLimitPolicy.emailOtpSend
+          : authRateLimitPolicy.otpVerify;
+        await enforceAuthRateLimit(
+          `ip:reset-otp:${getRequestIp(context.request)}`,
+          limit.maximum,
+          limit.windowSeconds,
+        );
+        await enforceAuthRateLimit(
+          `reset-otp-email:${email}`,
+          limit.maximum,
+          limit.windowSeconds,
+        );
+
+        const [existingUser] = await db
           .select({
             role: users.role,
             accountStatus: users.accountStatus,
@@ -439,82 +480,27 @@ export const auth = betterAuth({
           .from(users)
           .where(sql`lower(${users.email}) = ${email}`)
           .limit(1);
-        if (
-          existingUser?.accountStatus === "DEACTIVATED" ||
-          (existingUser &&
-            !allowsAuthentication(
-              mapUserRole(existingUser.role),
-              existingUser.accountStatus,
-              "otp",
-            ))
-        ) {
-          throw invalidCredentials();
-        }
+        const isActiveCustomer =
+          existingUser &&
+          mapUserRole(existingUser.role) === "customer" &&
+          existingUser.accountStatus === "ACTIVE";
 
-        // Only when SENDING the code: make sure register/login intent
-        // matches whether the account already exists.
-        if (context.path === "/email-otp/send-verification-otp") {
-          assertIntentMatches(getIntent(context), Boolean(existingUser));
+        if (!isActiveCustomer) {
+          if (requesting) {
+            return context.json({ success: true });
+          }
+          throw APIError.fromStatus("BAD_REQUEST", {
+            message: "Invalid or expired code.",
+            code: "INVALID_OTP",
+          });
         }
       }
 
-      if (
-        context.path === "/phone-number/send-otp" ||
-        context.path === "/phone-number/verify"
-      ) {
-        const phone = normalizeCustomerOtpIdentifier(body, "phone");
-        if (!phone) throw invalidIdentifier();
-
-        const sendingOtp = context.path === "/phone-number/send-otp";
-        const phoneLimit = sendingOtp
-          ? authRateLimitPolicy.phoneOtpSend
-          : authRateLimitPolicy.otpVerify;
-        await enforceAuthRateLimit(
-          `ip:phone-otp:${getRequestIp(context.request)}`,
-          phoneLimit.maximum,
-          phoneLimit.windowSeconds,
-        );
-        await enforceAuthRateLimit(
-          `otp-phone:${phone}`,
-          phoneLimit.maximum,
-          phoneLimit.windowSeconds,
-        );
-        const [existingUser] = await db
-          .select({
-            role: users.role,
-            accountStatus: users.accountStatus,
-          })
-          .from(users)
-          .where(normalizedPhoneCondition(phone))
-          .limit(1);
-        if (
-          existingUser?.accountStatus === "DEACTIVATED" ||
-          (existingUser &&
-            !allowsAuthentication(
-              mapUserRole(existingUser.role),
-              existingUser.accountStatus,
-              "otp",
-            ))
-        ) {
-          throw invalidCredentials();
-        }
-
-        if (sendingOtp) {
-          assertIntentMatches(getIntent(context), Boolean(existingUser));
-        }
-      }
-
-      if (context.path === "/sign-in/phone-number") {
-        throw invalidCredentials();
-      }
-
-      if (
-        context.path === "/phone-number/request-password-reset" ||
-        context.path === "/phone-number/reset-password"
-      ) {
-        throw invalidCredentials();
-      }
-
+      // ------------------------------------------------------------------
+      // STAFF forgot password: reset LINK by email (unchanged for staff).
+      // Customers must use the OTP flow, so they get a silent success and
+      // no link is sent.
+      // ------------------------------------------------------------------
       if (context.path === "/request-password-reset") {
         const email =
           typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
@@ -537,6 +523,13 @@ export const auth = betterAuth({
               ))
           ) {
             throw invalidCredentials();
+          }
+          if (existingUser && mapUserRole(existingUser.role) === "customer") {
+            return context.json({
+              status: true,
+              message:
+                "If this email exists in our system, check your email for the reset link",
+            });
           }
         }
       }
@@ -570,7 +563,9 @@ export const auth = betterAuth({
                   mapUserRole(existingUser.role),
                   existingUser.accountStatus,
                   "password",
-                ))
+                )) ||
+              // Customers reset with the email OTP, never with a link.
+              (existingUser && mapUserRole(existingUser.role) === "customer")
             ) {
               throw invalidCredentials();
             }
@@ -668,46 +663,12 @@ export const auth = betterAuth({
       update: {
         before: async (data, context) => {
           if (
-            context?.path === "/sign-in/email-otp" &&
+            (context?.path === "/sign-in/email-otp" ||
+              context?.path === "/email-otp/reset-password") &&
             data.emailVerified === true &&
             Object.keys(data).every((key) => key === "emailVerified")
           ) {
             return;
-          }
-
-          if (context?.path === "/phone-number/verify") {
-            if (
-              data.phoneNumberVerified === true &&
-              !("phoneNumber" in data)
-            ) {
-              return;
-            }
-
-            const sessionUserId = context.context.session?.user.id;
-            if (
-              typeof data.phoneNumber === "string" &&
-              data.phoneNumberVerified === true &&
-              typeof sessionUserId === "string"
-            ) {
-              const phone = normalizeLebanesePhoneNumber(data.phoneNumber);
-              if (!phone) throw invalidIdentifier();
-              const [currentUser] = await db
-                .select({
-                  role: users.role,
-                  accountStatus: users.accountStatus,
-                })
-                .from(users)
-                .where(eq(users.id, sessionUserId))
-                .limit(1);
-              if (
-                !currentUser ||
-                mapUserRole(currentUser.role) !== "customer" ||
-                currentUser.accountStatus !== "ACTIVE"
-              ) {
-                return false;
-              }
-              return;
-            }
           }
 
           if (
@@ -754,6 +715,23 @@ export const auth = betterAuth({
         url,
         databaseUser && mapUserRole(databaseUser.role) === "worker",
       );
+    },
+  },
+
+  socialProviders: {
+    google: {
+      clientId: process.env.GOOGLE_CLIENT_ID as string,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
+      // Login only: Google must never create a new user.
+      disableSignUp: true,
+    },
+  },
+
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ["google"],
+      allowDifferentEmails: false,
     },
   },
 
@@ -851,9 +829,13 @@ export const auth = betterAuth({
         window: authRateLimitPolicy.emailOtpSend.windowSeconds,
         max: authRateLimitPolicy.emailOtpSend.maximum,
       },
-      "/phone-number/send-otp": {
-        window: authRateLimitPolicy.phoneOtpSend.windowSeconds,
-        max: authRateLimitPolicy.phoneOtpSend.maximum,
+      "/email-otp/request-password-reset": {
+        window: authRateLimitPolicy.emailOtpSend.windowSeconds,
+        max: authRateLimitPolicy.emailOtpSend.maximum,
+      },
+      "/email-otp/reset-password": {
+        window: authRateLimitPolicy.otpVerify.windowSeconds,
+        max: authRateLimitPolicy.otpVerify.maximum,
       },
       "/sign-in/email": {
         window: authRateLimitPolicy.passwordLogin.windowSeconds,
@@ -863,19 +845,12 @@ export const auth = betterAuth({
         window: authRateLimitPolicy.otpVerify.windowSeconds,
         max: authRateLimitPolicy.otpVerify.maximum,
       },
-      "/phone-number/verify": {
-        window: authRateLimitPolicy.otpVerify.windowSeconds,
-        max: authRateLimitPolicy.otpVerify.maximum,
-      },
     },
   },
 
-  disabledPaths: [
-    "/email-otp/request-password-reset",
-    "/email-otp/reset-password",
-    "/phone-number/request-password-reset",
-    "/phone-number/reset-password",
-  ],
+  // The customer OTP password-reset endpoints are now enabled on purpose
+  // (they are guarded by the hook above so only active customers can use
+  // them). Nothing needs to be disabled here anymore.
 
   advanced: {
     database: {
@@ -898,60 +873,12 @@ export const auth = betterAuth({
         return Promise.resolve();
       },
     }),
-    phoneNumber({
-      otpLength: 6,
-      expiresIn: 600,
-      allowedAttempts: 5,
-      phoneNumberValidator: isLebanesePhoneNumber,
-      sendOTP: ({ phoneNumber, code }) => {
-        void sendPhoneVerificationOtp(phoneNumber, code).catch(
-          (error: unknown) => {
-            console.error("WhatsApp OTP delivery failed.", error);
-          },
-        );
-      },
-      signUpOnVerification: {
-        getTempEmail: (number) =>
-          `phone-${number.replace(/\D/g, "")}@users.ishtirak.invalid`,
-        getTempName: (number) => number,
-      },
-    }),
     hideUnusedImageField,
   ],
 
   secret: process.env.BETTER_AUTH_SECRET,
   baseURL: process.env.BETTER_AUTH_URL,
 });
-
-type AuthIntent = "register" | "login";
-
-// Reads the register/login intent the client sends with the OTP request.
-function getIntent(context: {
-  headers?: Headers | null;
-  request?: Request;
-}): AuthIntent | null {
-  const value =
-    context.headers?.get(authIntentHeader) ??
-    context.request?.headers.get(authIntentHeader) ??
-    null;
-  return value === "register" || value === "login" ? value : null;
-}
-
-// Blocks "register" for existing accounts and "login" for missing ones.
-function assertIntentMatches(intent: AuthIntent | null, exists: boolean) {
-  if (intent === "register" && exists) {
-    throw APIError.fromStatus("CONFLICT", {
-      message: "Account already exists.",
-      code: "ACCOUNT_EXISTS",
-    });
-  }
-  if (intent === "login" && !exists) {
-    throw APIError.fromStatus("NOT_FOUND", {
-      message: "Account not found.",
-      code: "ACCOUNT_NOT_FOUND",
-    });
-  }
-}
 
 function getContextHeader(
   context: { getHeader: (name: string) => string | null } | null,
@@ -994,11 +921,20 @@ async function cleanupStaffAccount(userId: string): Promise<void> {
   });
 }
 
+function readProfileHeader(value: string | null): string {
+  if (!value) return "";
+  try {
+    return decodeURIComponent(value).trim();
+  } catch {
+    return value.trim();
+  }
+}
+
 function getCustomerProfile(
   getHeader: (name: string) => string | null,
 ) {
-  const name = getHeader(customerNameHeader)?.trim() ?? "";
-  const address = getHeader(customerAddressHeader)?.trim() ?? "";
+  const name = readProfileHeader(getHeader(customerNameHeader));
+  const address = readProfileHeader(getHeader(customerAddressHeader));
   const result = customerSignupSchema.safeParse({
     name,
     address,
@@ -1061,5 +997,12 @@ function invalidCredentials() {
 function invalidIdentifier() {
   return APIError.fromStatus("BAD_REQUEST", {
     message: "Invalid identifier.",
+  });
+}
+
+function accountExists() {
+  return APIError.fromStatus("CONFLICT", {
+    message: "An account with this email already exists.",
+    code: "ACCOUNT_EXISTS",
   });
 }

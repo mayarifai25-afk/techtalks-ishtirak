@@ -102,17 +102,12 @@ export default function VerifyOtpPage() {
     return () => window.clearInterval(interval);
   }, [sentAt]);
 
-  async function sendCode(identifier: PendingOtp) {
-    if (identifier.method === "email") {
-      return authClient.emailOtp.sendVerificationOtp({
-        email: identifier.identifier,
-        type: "sign-in",
-      });
-    }
-    return authClient.phoneNumber.sendOtp({
-      phoneNumber: identifier.identifier,
-    });
-  }
+ async function sendCode(identifier: PendingOtp) {
+  return authClient.emailOtp.sendVerificationOtp({
+    email: identifier.identifier,
+    type: "sign-in",
+  });
+}
 
   async function handleResend() {
     if (!pending || cooldown > 0 || isSubmitting) return;

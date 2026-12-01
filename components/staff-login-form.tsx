@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import AuthShell from "@/components/auth-shell";
+import GoogleButton from "@/components/google-button";
 import { authClient } from "@/lib/auth-client";
 import { dashboard_routes, isUserRole } from "@/lib/roles";
 import { loginSchema } from "@/lib/validation";
@@ -15,6 +16,40 @@ export default function StaffLoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("error");
+    if (!code) return;
+    setErrorMessage(
+      code === "signup_disabled"
+        ? "This Google account isn't linked to a staff account. Please contact an administrator."
+        : code.includes("session")
+          ? "This account can't sign in right now. Please contact an administrator."
+          : "Google sign-in failed. Please try again.",
+    );
+    window.history.replaceState(null, "", window.location.pathname);
+  }, []);
+
+  async function handleGoogle() {
+    setErrorMessage("");
+    setIsSubmitting(true);
+    try {
+      const result = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/api/post-login",
+        errorCallbackURL: "/staff-login",
+      });
+      if (result?.error) {
+        setErrorMessage(
+          result.error.message ?? "Google sign-in failed. Please try again.",
+        );
+        setIsSubmitting(false);
+      }
+    } catch {
+      setErrorMessage("Google sign-in failed. Please try again.");
+      setIsSubmitting(false);
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -49,6 +84,7 @@ export default function StaffLoginForm() {
         !isUserRole(currentUser.user?.role) ||
         currentUser.user.role === "customer"
       ) {
+        await authClient.signOut();
         setErrorMessage("Invalid credentials.");
         return;
       }
@@ -84,6 +120,17 @@ export default function StaffLoginForm() {
       <p className="ishtirak-subtitle">
         Sign in with your company email and password.
       </p>
+
+      <div className="ishtirak-social">
+        <GoogleButton
+          disabled={isSubmitting}
+          label="Continue with Google"
+          onClick={handleGoogle}
+        />
+        <div className="ishtirak-divider">
+          <span>or</span>
+        </div>
+      </div>
 
       <form className="ishtirak-form" noValidate onSubmit={handleSubmit}>
         <label className="ishtirak-field">
