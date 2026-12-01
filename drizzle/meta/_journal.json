@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1795773325142,
+      "tag": "0000_add-phone-number-auth",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795782044408,
+      "tag": "0001_add-user-role",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795988364940,
+      "tag": "0002_auth-users-uuid",
+      "breakpoints": true
+    }
+  ]
+}
