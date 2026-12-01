@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import AuthShell from "@/components/auth-shell";
 import { authClient } from "@/lib/auth-client";
 import { normalizeCustomerIdentifier } from "@/lib/customer-identifier";
 import { customerSignupSchema } from "@/lib/validation";
@@ -12,6 +13,8 @@ type Language = "en" | "ar";
 
 const copy = {
   en: {
+    brand: "Ishtirak",
+    kicker: "Secure sign in",
     loginTitle: "Welcome back",
     registerTitle: "Create your account",
     loginSubtitle: "Sign in to manage your electricity subscription.",
@@ -26,9 +29,25 @@ const copy = {
     switchRegister: "New to Ishtirak? Create an account",
     staffLogin: "Staff login",
     genericError: "We couldn't complete your request. Please try again.",
+    accountExists:
+      "An account with these details already exists. Please log in.",
+    accountNotFound: "No account found. Please create one first.",
     language: "Select language",
+    eyebrow: "Ishtirak",
+    headline: "Your electricity subscription,",
+    highlight: "made simple.",
+    description:
+      "Check your bills, track your payments, and stay in control of your subscription.",
+    f1Title: "Subscription active",
+    f1Text: "Your service is running normally",
+    f2Title: "Bill ready",
+    f2Text: "Your monthly bill is available",
+    f3Title: "Payment received",
+    f3Text: "Your balance has been updated",
   },
   ar: {
+    brand: "اشتراك",
+    kicker: "تسجيل دخول آمن",
     loginTitle: "مرحبًا بعودتك",
     registerTitle: "أنشئ حسابك",
     loginSubtitle: "سجّل الدخول لإدارة اشتراك الكهرباء.",
@@ -43,7 +62,19 @@ const copy = {
     switchRegister: "جديد في اشتراك؟ أنشئ حسابًا",
     staffLogin: "تسجيل دخول الموظفين",
     genericError: "تعذّر إكمال طلبك. يُرجى المحاولة مرة أخرى.",
+    accountExists: "يوجد حساب بهذه البيانات مسبقًا. يُرجى تسجيل الدخول.",
+    accountNotFound: "لا يوجد حساب بهذه البيانات. يُرجى إنشاء حساب أولًا.",
     language: "اختر اللغة",
+    eyebrow: "اشتراك",
+    headline: "اشتراك الكهرباء الخاص بك،",
+    highlight: "بكل بساطة.",
+    description: "تابع فواتيرك ودفعاتك وتحكّم باشتراكك بسهولة.",
+    f1Title: "الاشتراك فعّال",
+    f1Text: "خدمتك تعمل بشكل طبيعي",
+    f2Title: "الفاتورة جاهزة",
+    f2Text: "فاتورتك الشهرية متاحة",
+    f3Title: "تم استلام الدفعة",
+    f3Text: "تم تحديث رصيدك",
   },
 } satisfies Record<Language, Record<string, string>>;
 
@@ -94,17 +125,28 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
     setIsSubmitting(true);
     try {
       const method = customerIdentifier.kind;
+      // Tell the server whether this is a register or a login attempt.
+      const fetchOptions = { headers: { "x-ishtirak-intent": mode } };
       const result = customerIdentifier.kind === "email"
         ? await authClient.emailOtp.sendVerificationOtp({
             email: customerIdentifier.value,
             type: "sign-in",
+            fetchOptions,
           })
         : await authClient.phoneNumber.sendOtp({
             phoneNumber: customerIdentifier.value,
+            fetchOptions,
           });
 
       if (result.error) {
-        setErrorMessage(result.error.message ?? text.genericError);
+        const code = result.error.code;
+        setErrorMessage(
+          code === "ACCOUNT_EXISTS"
+            ? text.accountExists
+            : code === "ACCOUNT_NOT_FOUND"
+              ? text.accountNotFound
+              : (result.error.message ?? text.genericError),
+        );
         return;
       }
 
@@ -136,155 +178,130 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
   }
 
   return (
-    <main
-      className={`ishtirak-page relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10 text-[#0e1e40] ${
-        isArabic ? "ishtirak-arabic" : ""
-      }`}
-      dir={isArabic ? "rtl" : "ltr"}
-    >
-      <div aria-hidden="true" className="ishtirak-background" />
-      <section className="relative z-10 w-full max-w-md rounded-2xl border border-white/90 bg-white/[0.84] p-6 shadow-[0_10px_30px_-5px_rgba(0,36,100,0.12)] backdrop-blur-xl sm:p-8">
-        <div className="mb-7 flex items-center justify-between gap-4">
-          <Link
-            className="flex items-center gap-2 font-bold tracking-tight"
-            href="/"
-          >
-            <svg aria-hidden="true" className="h-9 w-9" viewBox="0 0 48 48">
-              <path
-                d="M7 23.5 24 8.5l11.5 10.1V12H40v10.5l1 1M10 24v17h28V24"
-                fill="none"
-                stroke="#0e1e40"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="4.5"
-              />
-              <path
-                d="m22 17-7.5 11.5H23L21 39l9.5-12.5h-8l2-9.5H22Z"
-                fill="#ffaa00"
-              />
-            </svg>
-            {isArabic ? "اشتراك" : "Ishtirak"}
-          </Link>
-          <div
-            aria-label={text.language}
-            className="flex items-center rounded-full border border-white/80 bg-white/70 p-1"
-            role="group"
-          >
-            <button
-              aria-pressed={!isArabic}
-              className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                isArabic ? "text-slate-700" : "bg-[#0051d5] text-white"
-              }`}
-              onClick={() => changeLanguage("en")}
-              type="button"
-            >
-              EN
-            </button>
-            <button
-              aria-pressed={isArabic}
-              className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                isArabic ? "bg-[#0051d5] text-white" : "text-slate-700"
-              }`}
-              onClick={() => changeLanguage("ar")}
-              type="button"
-            >
-              AR
-            </button>
-          </div>
-        </div>
-
-        <h1 className="text-2xl font-bold tracking-tight">
-          {isLogin ? text.loginTitle : text.registerTitle}
-        </h1>
-        <p className="mt-2 text-sm leading-6 text-slate-600">
-          {isLogin ? text.loginSubtitle : text.registerSubtitle}
-        </p>
-
-        <form className="mt-7 space-y-4" noValidate onSubmit={handleSubmit}>
-          {!isLogin && (
-            <>
-              <label className="block space-y-1.5 text-sm font-medium">
-                <span>{text.name}</span>
-                <input
-                  autoComplete="name"
-                  className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 outline-none focus:border-[#0051d5] focus:ring-2 focus:ring-blue-100"
-                  onChange={(event) => setName(event.target.value)}
-                  maxLength={100}
-                  minLength={2}
-                  required
-                  value={name}
-                />
-              </label>
-              <label className="block space-y-1.5 text-sm font-medium">
-                <span>{text.address}</span>
-                <input
-                  autoComplete="street-address"
-                  className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 outline-none focus:border-[#0051d5] focus:ring-2 focus:ring-blue-100"
-                  maxLength={255}
-                  minLength={5}
-                  onChange={(event) => setAddress(event.target.value)}
-                  required
-                  value={address}
-                />
-              </label>
-            </>
-          )}
-          <label className="block space-y-1.5 text-sm font-medium">
-            <span>{text.identifier}</span>
-            <input
-              autoComplete={isPhoneLogin ? "tel" : "username"}
-              className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 outline-none focus:border-[#0051d5] focus:ring-2 focus:ring-blue-100"
-              dir="ltr"
-              name="identifier"
-              onChange={handleIdentifierChange}
-              placeholder="+961 or email"
-              required
-              type={isPhoneLogin ? "tel" : "email"}
-              value={identifier}
-            />
-          </label>
-
-          {errorMessage && (
-            <p aria-live="polite" className="text-sm text-red-700" role="alert">
-              {errorMessage}
-            </p>
-          )}
-          {statusMessage && (
-            <p aria-live="polite" className="text-sm text-emerald-800">
-              {statusMessage}
-            </p>
-          )}
-
+    <AuthShell
+      arabic={isArabic}
+      backLabel={text.back}
+      brand={text.brand}
+      description={text.description}
+      eyebrow={text.eyebrow}
+      features={[
+        { title: text.f1Title, text: text.f1Text },
+        { title: text.f2Title, text: text.f2Text },
+        { title: text.f3Title, text: text.f3Text },
+      ]}
+      headerExtra={
+        <div
+          aria-label={text.language}
+          className="ishtirak-lang"
+          role="group"
+        >
           <button
-            className="min-h-11 w-full rounded-full bg-[#0051d5] px-5 text-sm font-bold text-white hover:bg-[#0044b5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0051d5] disabled:cursor-wait disabled:opacity-70"
-            disabled={isSubmitting}
-            type="submit"
+            aria-pressed={!isArabic}
+            className="ishtirak-lang-btn"
+            onClick={() => changeLanguage("en")}
+            type="button"
           >
-            {isSubmitting ? text.loading : text.sendCode}
+            EN
           </button>
-        </form>
+          <button
+            aria-pressed={isArabic}
+            className="ishtirak-lang-btn"
+            onClick={() => changeLanguage("ar")}
+            type="button"
+          >
+            AR
+          </button>
+        </div>
+      }
+      headline={text.headline}
+      highlight={text.highlight}
+    >
+      <p className="ishtirak-kicker">{text.kicker}</p>
+      <h1 className="ishtirak-title">
+        {isLogin ? text.loginTitle : text.registerTitle}
+      </h1>
+      <p className="ishtirak-subtitle">
+        {isLogin ? text.loginSubtitle : text.registerSubtitle}
+      </p>
 
+      <form className="ishtirak-form" noValidate onSubmit={handleSubmit}>
+        {!isLogin && (
+          <>
+            <label className="ishtirak-field">
+              <span className="ishtirak-label">{text.name}</span>
+              <input
+                autoComplete="name"
+                className="ishtirak-input"
+                maxLength={100}
+                minLength={2}
+                onChange={(event) => setName(event.target.value)}
+                required
+                value={name}
+              />
+            </label>
+            <label className="ishtirak-field">
+              <span className="ishtirak-label">{text.address}</span>
+              <input
+                autoComplete="street-address"
+                className="ishtirak-input"
+                maxLength={255}
+                minLength={5}
+                onChange={(event) => setAddress(event.target.value)}
+                required
+                value={address}
+              />
+            </label>
+          </>
+        )}
+
+        <label className="ishtirak-field">
+          <span className="ishtirak-label">{text.identifier}</span>
+          <input
+            autoComplete={isPhoneLogin ? "tel" : "username"}
+            className="ishtirak-input"
+            dir="ltr"
+            name="identifier"
+            onChange={handleIdentifierChange}
+            placeholder="+961 or email"
+            required
+            type={isPhoneLogin ? "tel" : "email"}
+            value={identifier}
+          />
+        </label>
+
+        {errorMessage && (
+          <p aria-live="polite" className="ishtirak-error" role="alert">
+            {errorMessage}
+          </p>
+        )}
+        {statusMessage && (
+          <p aria-live="polite" className="ishtirak-status">
+            {statusMessage}
+          </p>
+        )}
+
+        <button
+          className="ishtirak-button"
+          disabled={isSubmitting}
+          type="submit"
+        >
+          {isSubmitting ? text.loading : text.sendCode}
+        </button>
+      </form>
+
+      <div className="ishtirak-links">
         <Link
-          className="mt-5 block text-center text-sm font-medium text-[#0051d5] hover:underline"
+          className="ishtirak-link"
           href={isLogin ? "/register" : "/login"}
         >
           {isLogin ? text.switchRegister : text.switchLogin}
         </Link>
         {isLogin && (
-          <Link
-            className="mt-3 block text-center text-sm font-medium text-[#0051d5] hover:underline"
-            href="/staff-login"
-          >
+          <Link className="ishtirak-link-quiet" href="/staff-login">
             {text.staffLogin}
           </Link>
         )}
-        <Link
-          className="mt-5 block text-center text-sm text-slate-600 hover:text-[#0051d5]"
-          href="/"
-        >
-          {text.back}
-        </Link>
-      </section>
-    </main>
+      </div>
+    </AuthShell>
   );
 }

@@ -9,6 +9,7 @@ import {
   useSyncExternalStore,
   type FormEvent,
 } from "react";
+import AuthShell from "@/components/auth-shell";
 import { authClient } from "@/lib/auth-client";
 import { dashboard_routes, isUserRole } from "@/lib/roles";
 import { otpSchema } from "@/lib/validation";
@@ -211,68 +212,73 @@ export default function VerifyOtpPage() {
   }
 
   return (
-    <main className="ishtirak-page relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10 text-[#0e1e40]">
-      <div aria-hidden="true" className="ishtirak-background" />
-      <section className="relative z-10 w-full max-w-md rounded-2xl border border-white/90 bg-white/[0.84] p-6 shadow-[0_10px_30px_-5px_rgba(0,36,100,0.12)] backdrop-blur-xl sm:p-8">
-        <Link className="font-bold tracking-tight" href="/">
-          Ishtirak
-        </Link>
-        <h1 className="mt-7 text-2xl font-bold tracking-tight">
-          Verify your code
-        </h1>
-        <p className="mt-2 text-sm leading-6 text-slate-600">
-          {pending
-            ? `Enter the 6-digit code sent to ${pending.identifier}.`
-            : "Request a code to continue."}
-        </p>
+    <AuthShell
+      backLabel="Back to home"
+      brand="Ishtirak"
+      description="Enter the code we sent you to finish signing in to your electricity subscription."
+      eyebrow="Ishtirak"
+      features={[
+        { title: "Your subscription", text: "Manage everything in one view" },
+        { title: "Your bills", text: "See what you owe each month" },
+        { title: "Your payments", text: "Track every payment and balance" },
+      ]}
+      headline="Almost there, confirm it's"
+      highlight="you."
+    >
+      <p className="ishtirak-kicker">Verification</p>
+      <h1 className="ishtirak-title">Verify your code</h1>
+      <p className="ishtirak-subtitle">
+        {pending
+          ? `Enter the 6-digit code sent to ${pending.identifier}.`
+          : "Request a code to continue."}
+      </p>
 
-        <form className="mt-7 space-y-4" noValidate onSubmit={handleSubmit}>
-          <label className="block space-y-1.5 text-sm font-medium">
-            <span>6-digit verification code</span>
-            <input
-              autoComplete="one-time-code"
-              className="min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-left tracking-[0.35em] outline-none focus:border-[#0051d5] focus:ring-2 focus:ring-blue-100"
-              dir="ltr"
-              inputMode="numeric"
-              maxLength={6}
-              onChange={(event) =>
-                setCode(event.target.value.replace(/\D/g, "").slice(0, 6))
-              }
-              pattern="[0-9]{6}"
-              value={code}
-            />
-          </label>
+      <form className="ishtirak-form" noValidate onSubmit={handleSubmit}>
+        <label className="ishtirak-field">
+          <span className="ishtirak-label">6-digit verification code</span>
+          <input
+            autoComplete="one-time-code"
+            className="ishtirak-input"
+            dir="ltr"
+            inputMode="numeric"
+            maxLength={6}
+            onChange={(event) =>
+              setCode(event.target.value.replace(/\D/g, "").slice(0, 6))
+            }
+            pattern="[0-9]{6}"
+            placeholder="000000"
+            value={code}
+          />
+        </label>
 
-          {errorMessage && (
-            <p aria-live="polite" className="text-sm text-red-700" role="alert">
-              {errorMessage}
-            </p>
-          )}
-
-          <button
-            className="min-h-11 w-full rounded-full bg-[#0051d5] px-5 text-sm font-bold text-white hover:bg-[#0044b5] disabled:cursor-wait disabled:opacity-70"
-            disabled={isSubmitting || !pending}
-            type="submit"
-          >
-            {isSubmitting ? "Please wait..." : "Verify and continue"}
-          </button>
-        </form>
+        {errorMessage && (
+          <p aria-live="polite" className="ishtirak-error" role="alert">
+            {errorMessage}
+          </p>
+        )}
 
         <button
-          className="mt-4 w-full text-center text-sm font-medium text-[#0051d5] hover:underline disabled:cursor-not-allowed disabled:text-slate-400"
+          className="ishtirak-button"
+          disabled={isSubmitting || !pending}
+          type="submit"
+        >
+          {isSubmitting ? "Please wait..." : "Verify and continue"}
+        </button>
+      </form>
+
+      <div className="ishtirak-links">
+        <button
+          className="ishtirak-link"
           disabled={!pending || cooldown > 0 || isSubmitting}
           onClick={handleResend}
           type="button"
         >
           {cooldown > 0 ? `Resend code in ${cooldown}s` : "Resend code"}
         </button>
-        <Link
-          className="mt-5 block text-center text-sm text-slate-600 hover:text-[#0051d5]"
-          href="/login"
-        >
+        <Link className="ishtirak-link-quiet" href="/login">
           Back to login
         </Link>
-      </section>
-    </main>
+      </div>
+    </AuthShell>
   );
 }

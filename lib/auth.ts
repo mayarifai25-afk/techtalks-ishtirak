@@ -42,6 +42,7 @@ export const internalStaffUserIdHeader = "x-ishtirak-staff-user-id";
 export const internalWorkerIdHeader = "x-ishtirak-worker-id";
 const customerNameHeader = "x-ishtirak-customer-name";
 const customerAddressHeader = "x-ishtirak-customer-address";
+export const authIntentHeader = "x-ishtirak-intent";
 
 const hideUnusedImageField = {
   id: "hide-unused-user-image",
@@ -306,7 +307,22 @@ const database = (options: BetterAuthOptions) => {
             .from(users)
             .where(sql`lower(${users.email}) = ${condition.value.toLowerCase()}`)
             .limit(1);
-          return user ? toAuthUser(user) : null;
+          if (!user) return null;
+
+          const authUser = toAuthUser(user);
+
+          // better-auth asks for the user together with its accounts
+          // (join: { account: true }) during email/password sign-in.
+          const join = (params as { join?: Record<string, unknown> }).join;
+          if (join && "account" in join) {
+            const accounts = await db
+              .select()
+              .from(account)
+              .where(eq(account.userId, user.id));
+            return { ...authUser, account: accounts } as never;
+          }
+
+          return authUser;
         }
 
         if (
@@ -434,6 +450,12 @@ export const auth = betterAuth({
         ) {
           throw invalidCredentials();
         }
+
+        // Only when SENDING the code: make sure register/login intent
+        // matches whether the account already exists.
+        if (context.path === "/email-otp/send-verification-otp") {
+          assertIntentMatches(getIntent(context), Boolean(existingUser));
+        }
       }
 
       if (
@@ -475,6 +497,10 @@ export const auth = betterAuth({
             ))
         ) {
           throw invalidCredentials();
+        }
+
+        if (sendingOtp) {
+          assertIntentMatches(getIntent(context), Boolean(existingUser));
         }
       }
 
@@ -751,6 +777,7 @@ export const auth = betterAuth({
             return mapUserRole(value);
           },
           output: (value) => {
+            if (isUserRole(value)) return value;
             if (!isDatabaseUserRole(value)) throw invalidCredentials();
             return mapUserRole(value);
           },
@@ -896,6 +923,36 @@ export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL,
 });
 
+type AuthIntent = "register" | "login";
+
+// Reads the register/login intent the client sends with the OTP request.
+function getIntent(context: {
+  headers?: Headers | null;
+  request?: Request;
+}): AuthIntent | null {
+  const value =
+    context.headers?.get(authIntentHeader) ??
+    context.request?.headers.get(authIntentHeader) ??
+    null;
+  return value === "register" || value === "login" ? value : null;
+}
+
+// Blocks "register" for existing accounts and "login" for missing ones.
+function assertIntentMatches(intent: AuthIntent | null, exists: boolean) {
+  if (intent === "register" && exists) {
+    throw APIError.fromStatus("CONFLICT", {
+      message: "Account already exists.",
+      code: "ACCOUNT_EXISTS",
+    });
+  }
+  if (intent === "login" && !exists) {
+    throw APIError.fromStatus("NOT_FOUND", {
+      message: "Account not found.",
+      code: "ACCOUNT_NOT_FOUND",
+    });
+  }
+}
+
 function getContextHeader(
   context: { getHeader: (name: string) => string | null } | null,
   name: string,
@@ -969,7 +1026,7 @@ function toAuthUser(user: typeof users.$inferSelect) {
       ? null
       : normalizeLebanesePhoneNumber(user.phone) ?? user.phone,
     phoneNumberVerified: user.phoneVerified,
-    role: mapUserRole(user.role),
+    role: user.role,
   };
 }
 
@@ -1006,4 +1063,3 @@ function invalidIdentifier() {
     message: "Invalid identifier.",
   });
 }
-

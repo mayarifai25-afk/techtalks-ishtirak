@@ -28,7 +28,7 @@ export async function sendPhoneVerificationOtp(
   }
 
   const response = await fetch(
-    `https://graph.facebook.com/v27.0/${encodeURIComponent(phoneId)}/messages`,
+    `https://graph.facebook.com/v21.0/${encodeURIComponent(phoneId)}/messages`,
     {
       method: "POST",
       headers: {
@@ -37,24 +37,11 @@ export async function sendPhoneVerificationOtp(
       },
       body: JSON.stringify({
         messaging_product: "whatsapp",
-        recipient_type: "individual",
         to: phoneNumber.replace(/\D/g, ""),
         type: "template",
         template: {
-          name: "otp_code",
+          name: "hello_world",
           language: { code: "en_US" },
-          components: [
-            {
-              type: "body",
-              parameters: [{ type: "text", text: code }],
-            },
-            {
-              type: "button",
-              sub_type: "url",
-              index: "0",
-              parameters: [{ type: "text", text: code }],
-            },
-          ],
         },
       }),
       signal: AbortSignal.timeout(10_000),
@@ -62,8 +49,9 @@ export async function sendPhoneVerificationOtp(
   );
 
   if (!response.ok) {
+    const details = await response.text().catch(() => "");
     throw new Error(
-      `WhatsApp could not send the verification OTP (HTTP ${response.status}).`,
+      `WhatsApp could not send the verification OTP (HTTP ${response.status}). ${details}`,
     );
   }
 }

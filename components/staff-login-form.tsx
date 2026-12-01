@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import AuthShell from "@/components/auth-shell";
 import { authClient } from "@/lib/auth-client";
 import { dashboard_routes, isUserRole } from "@/lib/roles";
 import { loginSchema } from "@/lib/validation";
@@ -11,6 +12,7 @@ export default function StaffLoginForm() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -64,69 +66,85 @@ export default function StaffLoginForm() {
   }
 
   return (
-    <main className="ishtirak-page relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10 text-[#0e1e40]">
-      <div aria-hidden="true" className="ishtirak-background" />
-      <section className="relative z-10 w-full max-w-md rounded-2xl border border-white/90 bg-white/[0.84] p-6 shadow-[0_10px_30px_-5px_rgba(0,36,100,0.12)] backdrop-blur-xl sm:p-8">
-        <Link className="font-bold tracking-tight" href="/">
-          Ishtirak
-        </Link>
-        <h1 className="mt-7 text-2xl font-bold tracking-tight">Staff login</h1>
-        <p className="mt-2 text-sm leading-6 text-slate-600">
-          Workers and administrators sign in with their company email and
-          password.
-        </p>
+    <AuthShell
+      backLabel="Back to home"
+      brand="Ishtirak"
+      description="Workers and administrators manage customers, bills, and collections from one connected place."
+      eyebrow="Ishtirak staff"
+      features={[
+        { title: "Customers", text: "Every subscription in one view" },
+        { title: "Bills", text: "Monthly billing is ready" },
+        { title: "Collections", text: "Payments recorded and balances updated" },
+      ]}
+      headline="Run every subscription from"
+      highlight="one place."
+    >
+      <p className="ishtirak-kicker">Secure sign in</p>
+      <h1 className="ishtirak-title">Staff login</h1>
+      <p className="ishtirak-subtitle">
+        Sign in with your company email and password.
+      </p>
 
-        <form className="mt-7 space-y-4" noValidate onSubmit={handleSubmit}>
-          <label className="block space-y-1.5 text-sm font-medium">
-            <span>Email address</span>
-            <input
-              autoComplete="username"
-              className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 outline-none focus:border-[#0051d5] focus:ring-2 focus:ring-blue-100"
-              onChange={(event) => setEmail(event.target.value)}
-              required
-              type="email"
-              value={email}
-            />
-          </label>
-          <label className="block space-y-1.5 text-sm font-medium">
-            <span>Password</span>
+      <form className="ishtirak-form" noValidate onSubmit={handleSubmit}>
+        <label className="ishtirak-field">
+          <span className="ishtirak-label">Email address</span>
+          <input
+            autoComplete="username"
+            className="ishtirak-input"
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="you@company.com"
+            required
+            type="email"
+            value={email}
+          />
+        </label>
+
+        <label className="ishtirak-field">
+          <span className="ishtirak-label">Password</span>
+          <span className="ishtirak-input-wrap">
             <input
               autoComplete="current-password"
-              className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 outline-none focus:border-[#0051d5] focus:ring-2 focus:ring-blue-100"
+              className="ishtirak-input has-toggle"
               onChange={(event) => setPassword(event.target.value)}
+              placeholder="Enter your password"
               required
-              type="password"
+              type={showPassword ? "text" : "password"}
               value={password}
             />
-          </label>
+            <button
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="ishtirak-toggle"
+              onClick={() => setShowPassword((value) => !value)}
+              type="button"
+            >
+              {showPassword ? "Hide" : "Show"}
+            </button>
+          </span>
+        </label>
 
-          {errorMessage && (
-            <p aria-live="polite" className="text-sm text-red-700" role="alert">
-              {errorMessage}
-            </p>
-          )}
-          <button
-            className="min-h-11 w-full rounded-full bg-[#0051d5] px-5 text-sm font-bold text-white hover:bg-[#0044b5] disabled:cursor-wait disabled:opacity-70"
-            disabled={isSubmitting}
-            type="submit"
-          >
-            {isSubmitting ? "Please wait..." : "Sign in"}
-          </button>
-        </form>
+        {errorMessage && (
+          <p aria-live="polite" className="ishtirak-error" role="alert">
+            {errorMessage}
+          </p>
+        )}
 
-        <Link
-          className="mt-5 block text-center text-sm font-medium text-[#0051d5] hover:underline"
-          href="/forgot-password"
+        <button
+          className="ishtirak-button"
+          disabled={isSubmitting}
+          type="submit"
         >
+          {isSubmitting ? "Please wait..." : "Sign in"}
+        </button>
+      </form>
+
+      <div className="ishtirak-links">
+        <Link className="ishtirak-link" href="/forgot-password">
           Forgot password?
         </Link>
-        <Link
-          className="mt-3 block text-center text-sm text-slate-600 hover:text-[#0051d5]"
-          href="/login"
-        >
+        <Link className="ishtirak-link-quiet" href="/login">
           Customer login
         </Link>
-      </section>
-    </main>
+      </div>
+    </AuthShell>
   );
 }

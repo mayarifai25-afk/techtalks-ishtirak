@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
+import AuthShell from "@/components/auth-shell";
 import { authClient } from "@/lib/auth-client";
 import { z } from "zod";
 
@@ -11,12 +12,25 @@ const emailSchema = z.email();
 
 const copy = {
   en: {
-    title: "Forgot Password?",
+    brand: "Ishtirak",
+    back: "Back to home",
+    eyebrow: "Ishtirak staff",
+    headline: "Locked out? Get back in",
+    highlight: "in a minute.",
+    heroText:
+      "We will email a secure link so you can choose a new password for your staff account.",
+    features: [
+      { title: "Secure link", text: "Sent only to your staff email" },
+      { title: "One use", text: "The link works once and expires soon" },
+      { title: "Back to work", text: "Sign in again right after resetting" },
+    ],
+    kicker: "Account recovery",
+    title: "Forgot password?",
     description: "Enter the staff email address linked to your account.",
     identifier: "Email address",
     placeholder: "you@example.com",
-    resetLink: "Send Reset Link",
-    login: "Back to Login",
+    resetLink: "Send reset link",
+    login: "Back to login",
     language: "Select language",
     invalidEmail: "Enter a valid email address.",
     emailSuccess:
@@ -25,6 +39,19 @@ const copy = {
     loading: "Please wait...",
   },
   ar: {
+    brand: "اشتراك",
+    back: "العودة إلى الرئيسية",
+    eyebrow: "موظفو اشتراك",
+    headline: "لا تستطيع الدخول؟ ارجع",
+    highlight: "خلال دقيقة.",
+    heroText:
+      "سنرسل لك رابطًا آمنًا عبر البريد الإلكتروني لتختار كلمة مرور جديدة لحساب الموظف.",
+    features: [
+      { title: "رابط آمن", text: "يُرسل فقط إلى بريدك الإلكتروني" },
+      { title: "استخدام واحد", text: "الرابط يعمل مرة واحدة وينتهي قريبًا" },
+      { title: "ارجع للعمل", text: "سجّل الدخول مباشرة بعد التعيين" },
+    ],
+    kicker: "استرداد الحساب",
     title: "هل نسيت كلمة المرور؟",
     description: "أدخل البريد الإلكتروني للموظف المرتبط بحسابك.",
     identifier: "البريد الإلكتروني",
@@ -38,25 +65,7 @@ const copy = {
     genericError: "تعذّر إكمال طلبك. يُرجى المحاولة مرة أخرى.",
     loading: "يرجى الانتظار...",
   },
-} satisfies Record<Language, Record<string, string>>;
-
-function BrandMark() {
-  return (
-    <svg aria-hidden="true" className="h-9 w-9" fill="none" viewBox="0 0 48 48">
-      <path
-        d="M7 23.5 24 8.5l11.5 10.1V12H40v10.5l1 1M10 24v17h28V24"
-        stroke="#0e1e40"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="4.5"
-      />
-      <path
-        d="m22 17-7.5 11.5H23L21 39l9.5-12.5h-8l-2-9.5H22Z"
-        fill="#ffaa00"
-      />
-    </svg>
-  );
-}
+} as const;
 
 export default function ForgotPasswordPage() {
   const [language, setLanguage] = useState<Language>("en");
@@ -117,102 +126,85 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <main
-      className={`ishtirak-page relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-8 text-[#0e1e40] sm:py-10 ${
-        isArabic ? "ishtirak-arabic" : ""
-      }`}
-      dir={isArabic ? "rtl" : "ltr"}
+    <AuthShell
+      backLabel={text.back}
+      brand={text.brand}
+      description={text.heroText}
+      eyebrow={text.eyebrow}
+      features={[...text.features]}
+      headline={text.headline}
+      highlight={text.highlight}
     >
-      <div aria-hidden="true" className="ishtirak-background" />
-      <section className="relative z-10 w-full max-w-md rounded-2xl border border-white/90 bg-white/[0.84] p-5 shadow-[0_10px_30px_-5px_rgba(0,36,100,0.12)] backdrop-blur-xl sm:p-8">
-        <div className="mb-7 flex items-center justify-between gap-4">
-          <Link
-            aria-label={isArabic ? "اشتراك" : "Ishtirak"}
-            className="flex items-center gap-2 font-bold tracking-tight"
-            href="/"
-          >
-            <BrandMark />
-            {isArabic ? "اشتراك" : "Ishtirak"}
-          </Link>
-          <div
-            aria-label={text.language}
-            className="flex shrink-0 items-center rounded-full border border-white/80 bg-white/70 p-1"
-            role="group"
-          >
-            <button
-              aria-pressed={!isArabic}
-              className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                isArabic ? "text-slate-700" : "bg-[#0051d5] text-white"
-              }`}
-              onClick={() => changeLanguage("en")}
-              type="button"
-            >
-              EN
-            </button>
-            <button
-              aria-pressed={isArabic}
-              className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                isArabic ? "bg-[#0051d5] text-white" : "text-slate-700"
-              }`}
-              onClick={() => changeLanguage("ar")}
-              type="button"
-            >
-              AR
-            </button>
-          </div>
-        </div>
-
-        <h1 className="text-2xl font-bold tracking-tight">{text.title}</h1>
-        <p className="mt-2 text-sm leading-6 text-slate-600">
-          {text.description}
-        </p>
-
-        <form className="mt-7 space-y-4" noValidate onSubmit={handleSubmit}>
-          <label className="block space-y-1.5 text-sm font-medium">
-            <span>{text.identifier}</span>
-            <input
-              autoComplete="username"
-              className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 outline-none placeholder:text-slate-400 focus:border-[#0051d5] focus:ring-2 focus:ring-blue-100"
-              dir="ltr"
-              onChange={(event) => changeIdentifier(event.target.value)}
-              placeholder={text.placeholder}
-              required
-              type="email"
-              value={identifier}
-            />
-          </label>
-
-          {errorMessage && (
-            <p aria-live="polite" className="text-sm text-red-700" role="alert">
-              {errorMessage}
-            </p>
-          )}
-          {successMessage && (
-            <p
-              aria-live="polite"
-              className="text-sm leading-6 text-emerald-800"
-              role="status"
-            >
-              {successMessage}
-            </p>
-          )}
-
-          <button
-            className="min-h-11 w-full rounded-full bg-[#0051d5] px-5 text-sm font-bold text-white hover:bg-[#0044b5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0051d5] disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={isSubmitting}
-            type="submit"
-          >
-            {isSubmitting ? text.loading : text.resetLink}
-          </button>
-        </form>
-
-        <Link
-          className="mt-5 block text-center text-sm font-medium text-[#0051d5] hover:underline"
-          href="/login"
+      <div
+        aria-label={text.language}
+        className="ishtirak-lang"
+        role="group"
+        style={{ width: "fit-content" }}
+      >
+        <button
+          aria-pressed={!isArabic}
+          className="ishtirak-lang-btn"
+          onClick={() => changeLanguage("en")}
+          type="button"
         >
+          EN
+        </button>
+        <button
+          aria-pressed={isArabic}
+          className="ishtirak-lang-btn"
+          onClick={() => changeLanguage("ar")}
+          type="button"
+        >
+          AR
+        </button>
+      </div>
+
+      <p className="ishtirak-kicker" style={{ marginTop: "1rem" }}>
+        {text.kicker}
+      </p>
+      <h1 className="ishtirak-title">{text.title}</h1>
+      <p className="ishtirak-subtitle">{text.description}</p>
+
+      <form className="ishtirak-form" noValidate onSubmit={handleSubmit}>
+        <label className="ishtirak-field">
+          <span className="ishtirak-label">{text.identifier}</span>
+          <input
+            autoComplete="username"
+            className="ishtirak-input"
+            dir="ltr"
+            onChange={(event) => changeIdentifier(event.target.value)}
+            placeholder={text.placeholder}
+            required
+            type="email"
+            value={identifier}
+          />
+        </label>
+
+        {errorMessage && (
+          <p aria-live="polite" className="ishtirak-error" role="alert">
+            {errorMessage}
+          </p>
+        )}
+        {successMessage && (
+          <p aria-live="polite" className="ishtirak-status" role="status">
+            {successMessage}
+          </p>
+        )}
+
+        <button
+          className="ishtirak-button"
+          disabled={isSubmitting}
+          type="submit"
+        >
+          {isSubmitting ? text.loading : text.resetLink}
+        </button>
+      </form>
+
+      <div className="ishtirak-links">
+        <Link className="ishtirak-link" href="/staff-login">
           {text.login}
         </Link>
-      </section>
-    </main>
+      </div>
+    </AuthShell>
   );
 }
