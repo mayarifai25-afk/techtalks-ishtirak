@@ -1,5 +1,4 @@
 // app/customer/profile/page.tsx
-import ChangePasswordButton from "@/components/customer/ChangePasswordButton";
 import EmptyState from "@/components/customer/EmptyState";
 import ProfileForm from "@/components/customer/ProfileForm";
 import { getCurrentCustomer, initials } from "@/lib/customer";
@@ -20,7 +19,6 @@ export default async function ProfilePage() {
             {customer.registrationDate && <p className="cx-since">Customer since {customer.registrationDate}</p>}
             <span className={`cx-pill ${active ? "on" : "off"}`}>{customer.customerStatus ?? "UNKNOWN"}</span>
           </div>
-          <ChangePasswordButton />
         </div>
       </div>
 
