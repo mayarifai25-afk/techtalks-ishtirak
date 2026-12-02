@@ -8,7 +8,7 @@ import { ChartLine, LayoutGrid, Menu, MessageCircle, Receipt, User, X, Zap } fro
 const WHATSAPP = "https://wa.me/96181259629?text=" + encodeURIComponent("Hello, I have a question about my bill.");
 
 const items = [
-  { href: "/customer/dashboard", label: "Overview", icon: LayoutGrid, soon: false },
+  { href: "/customer", label: "Overview", icon: LayoutGrid, soon: false },
   { href: "/customer/profile", label: "My Profile", icon: User, soon: false },
   { href: "/customer/consumption", label: "Consumption", icon: ChartLine, soon: true },
   { href: "/customer/bills", label: "Bills & Payments", icon: Receipt, soon: true },
