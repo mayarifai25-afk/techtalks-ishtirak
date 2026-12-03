@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { cacheLife, cacheTag } from "next/cache";
-import { getSql } from "./db";
+import { getSql } from "./neon";
 
 // Reads from "customers" (+ the email of the linked row in "users"):
 // id, full_name, phone, address, area, registration_date, customer_status, email

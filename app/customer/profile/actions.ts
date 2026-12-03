@@ -2,7 +2,7 @@
 
 // app/customer/profile/actions.ts
 import { updateTag } from "next/cache";
-import { getSql } from "@/lib/db";
+import { getSql } from "@/lib/neon";
 import { getCurrentCustomer } from "@/lib/customer";
 import { hashPassword } from "@/lib/Password";
 
