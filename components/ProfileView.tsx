@@ -1,7 +1,6 @@
-
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Hero } from "./Hero";
 import { errText, useI18n } from "@/i18n/provider";
 
@@ -24,17 +23,15 @@ async function patchMe(body: unknown) {
   return { ok: res.ok && json?.success, json };
 }
 
-export function ProfileView() {
+export function ProfileView({ initial }: { initial: Me }) {
   const { t } = useI18n();
 
-  const [me, setMe] = useState<Me | null>(null);
-  const [loadErr, setLoadErr] = useState("");
+  const [me, setMe] = useState<Me>(initial);
 
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
+  const [fullName, setFullName] = useState(initial.fullName ?? "");
+  const [email, setEmail] = useState(initial.email ?? "");
+  const [phone, setPhone] = useState(initial.phone ?? "");
 
-  const [cur, setCur] = useState("");
   const [nw, setNw] = useState("");
   const [conf, setConf] = useState("");
 
@@ -60,20 +57,6 @@ export function ProfileView() {
     setPhone(m.phone ?? "");
   };
 
-  useEffect(() => {
-    fetch("/api/admin/profile")
-      .then((r) => r.json())
-      .then((j) => {
-        if (j.success) {
-          apply(j.data);
-        } else {
-          setLoadErr(errText(t, j.error?.code));
-        }
-      })
-      .catch(() => setLoadErr(t("err.generic")));
-
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   async function saveDetails(e: FormEvent) {
     e.preventDefault();
@@ -142,10 +125,6 @@ export function ProfileView() {
 
     const err: Record<string, string> = {};
 
-    if (!cur) {
-      err.currentPassword = "REQUIRED";
-    }
-
     if (nw.length < 8) {
       err.newPassword = nw ? "PASSWORD_SHORT" : "REQUIRED";
     } else if (nw.length > 72) {
@@ -162,21 +141,16 @@ export function ProfileView() {
 
     setBusy("p");
 
-    const r = await patchMe({
-      currentPassword: cur,
-      newPassword: nw,
-    });
+    // The current password is no longer sent: the server identifies the admin from the session.
+    const r = await patchMe({ newPassword: nw });
 
     setBusy("");
 
     if (r.ok) {
-      setCur("");
       setNw("");
       setConf("");
       setPErr({});
       notify(t("pf.passwordChanged"));
-    } else if (r.json?.error?.code === "WRONG_PASSWORD") {
-      setPErr({ currentPassword: "WRONG_PASSWORD" });
     } else if (r.json?.error?.fields) {
       setPErr(r.json.error.fields);
     } else {
@@ -192,8 +166,6 @@ export function ProfileView() {
       <Hero title={t("pf.title")} sub={t("pf.sub")} />
 
       <div className="wrap">
-        {loadErr && <div className="note e">{loadErr}</div>}
-
         {me && (
           <div className="g g2">
             <form className="card" onSubmit={saveDetails} noValidate>
@@ -201,9 +173,7 @@ export function ProfileView() {
                 <span>{t("pf.details")}</span>
               </h3>
 
-              <label htmlFor="pf-name">
-                {t("pf.name")}
-              </label>
+              <label htmlFor="pf-name">{t("pf.name")}</label>
 
               <input
                 id="pf-name"
@@ -213,11 +183,7 @@ export function ProfileView() {
                 maxLength={150}
               />
 
-              {dErr.fullName && (
-                <span className="fe">
-                  {msg(dErr.fullName)}
-                </span>
-              )}
+              {dErr.fullName && <span className="fe">{msg(dErr.fullName)}</span>}
 
               <label htmlFor="pf-email">
                 {t("pf.email")} <span className="req">*</span>
@@ -234,11 +200,7 @@ export function ProfileView() {
                 autoComplete="email"
               />
 
-              {dErr.email && (
-                <span className="fe">
-                  {msg(dErr.email)}
-                </span>
-              )}
+              {dErr.email && <span className="fe">{msg(dErr.email)}</span>}
 
               <label htmlFor="pf-phone">
                 {t("pf.phone")} <span className="req">*</span>
@@ -254,24 +216,10 @@ export function ProfileView() {
                 autoComplete="tel"
               />
 
-              {dErr.phone && (
-                <span className="fe">
-                  {msg(dErr.phone)}
-                </span>
-              )}
+              {dErr.phone && <span className="fe">{msg(dErr.phone)}</span>}
 
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "flex-end",
-                  marginTop: 18,
-                }}
-              >
-                <button
-                  className="btn"
-                  type="submit"
-                  disabled={busy === "d"}
-                >
+              <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 18 }}>
+                <button className="btn" type="submit" disabled={busy === "d"}>
                   {busy === "d" ? t("c.saving") : t("pf.save")}
                 </button>
               </div>
@@ -282,29 +230,7 @@ export function ProfileView() {
                 <span>{t("pf.passwordSection")}</span>
               </h3>
 
-              <label htmlFor="pf-cur">
-                {t("pf.current")}
-              </label>
-
-              <input
-                id="pf-cur"
-                type="password"
-                dir="ltr"
-                value={cur}
-                onChange={(e) => setCur(e.target.value)}
-                className={pErr.currentPassword ? "bad" : ""}
-                autoComplete="current-password"
-              />
-
-              {pErr.currentPassword && (
-                <span className="fe">
-                  {msg(pErr.currentPassword)}
-                </span>
-              )}
-
-              <label htmlFor="pf-new">
-                {t("pf.new")}
-              </label>
+              <label htmlFor="pf-new">{t("pf.new")}</label>
 
               <input
                 id="pf-new"
@@ -317,15 +243,9 @@ export function ProfileView() {
                 maxLength={72}
               />
 
-              {pErr.newPassword && (
-                <span className="fe">
-                  {msg(pErr.newPassword)}
-                </span>
-              )}
+              {pErr.newPassword && <span className="fe">{msg(pErr.newPassword)}</span>}
 
-              <label htmlFor="pf-conf">
-                {t("pf.confirm")}
-              </label>
+              <label htmlFor="pf-conf">{t("pf.confirm")}</label>
 
               <input
                 id="pf-conf"
@@ -338,24 +258,10 @@ export function ProfileView() {
                 maxLength={72}
               />
 
-              {pErr.confirm && (
-                <span className="fe">
-                  {msg(pErr.confirm)}
-                </span>
-              )}
+              {pErr.confirm && <span className="fe">{msg(pErr.confirm)}</span>}
 
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "flex-end",
-                  marginTop: 18,
-                }}
-              >
-                <button
-                  className="btn"
-                  type="submit"
-                  disabled={busy === "p"}
-                >
+              <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 18 }}>
+                <button className="btn" type="submit" disabled={busy === "p"}>
                   {busy === "p" ? t("c.saving") : t("pf.save")}
                 </button>
               </div>
@@ -365,10 +271,7 @@ export function ProfileView() {
       </div>
 
       {toast && (
-        <div
-          className={`toast ${toast.err ? "err" : ""}`}
-          role="status"
-        >
+        <div className={`toast ${toast.err ? "err" : ""}`} role="status">
           {toast.msg}
         </div>
       )}

@@ -157,18 +157,12 @@ export const workerListQuery = z.object({
   pageSize: z.coerce.number().int().min(1).max(50).default(10),
 });
 
-export const profileUpdateSchema = z
-  .object({
-    fullName: z.string().trim().min(2, "REQUIRED").max(100, "TOO_LONG").optional(),
-    email: emailSchema.optional(),
-    phone: phoneSchema.optional(),
-    currentPassword: z.string().min(1, "REQUIRED").optional(),
-    newPassword: adminPasswordSchema.optional(),
-  })
-  .refine((v) => !v.newPassword || !!v.currentPassword, {
-    path: ["currentPassword"],
-    message: "REQUIRED",
-  });
+export const profileUpdateSchema = z.object({
+  fullName: z.string().trim().min(2, "REQUIRED").max(100, "TOO_LONG").optional(),
+  email: emailSchema.optional(),
+  phone: phoneSchema.optional(),
+  newPassword: adminPasswordSchema.optional(),
+});
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
 /* ------------------------------------------------------------------ */
