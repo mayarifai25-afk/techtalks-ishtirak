@@ -1,7 +1,7 @@
 import { and, asc, count, eq, ilike, or, type SQL } from "drizzle-orm";
 import { ApiError } from "./api";
 import { db, schema } from "./db";
-import { hashPassword } from "./password";
+import { hashPassword } from "./Password";
 import type { z } from "zod";
 import type { workerCreateSchema, workerListQuery, workerUpdateSchema } from "./validation";
 
