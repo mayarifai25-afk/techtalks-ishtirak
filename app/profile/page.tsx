@@ -2,21 +2,18 @@ import { db } from "../../Lib-temp/db";
 import { users, workers } from "../../drizzle/schema";
 import { and, eq } from "drizzle-orm";
 import { Suspense } from "react";
+import { headers } from "next/headers";
+import { auth } from "@/lib/auth";
+
 import {
   Phone,
   Mail,
   CalendarDays,
-  Pencil,
   UserRound,
   Briefcase,
 } from "lucide-react";
-import "./Profile.css";
 
-type ProfilePageProps = {
-  searchParams: Promise<{
-    userId?: string;
-  }>;
-};
+import "./Profile.css";
 
 function formatDate(value: Date | string | null | undefined) {
   if (!value) return "Not provided";
@@ -27,32 +24,29 @@ function formatDate(value: Date | string | null | undefined) {
   });
 }
 
-export default function ProfilePage({ searchParams }: ProfilePageProps) {
+export default function ProfilePage() {
   return (
     <Suspense fallback={<div>Loading profile...</div>}>
-      <ProfileContent searchParams={searchParams} />
+      <ProfileContent />
     </Suspense>
   );
 }
 
-async function ProfileContent({ searchParams }: ProfilePageProps) {
-  const currentUser = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(users.role, "WORKER"))
-    .limit(1);
+async function ProfileContent() {
+  // GET LOGGED-IN USER SESSION
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
 
-  const userId = currentUser[0]?.id;
-
-  if (!userId) {
+  if (!session || session.user.role !== "worker") {
     return (
       <div className="profile-page">
-        <h1>Profile not found.</h1>
+        <h1>Unauthorized access.</h1>
       </div>
     );
   }
 
-  // Get worker information using JOIN
+  // GET WORKER INFORMATION USING LOGGED-IN USER ID
   const profiles = await db
     .select({
       fullName: users.fullName,
@@ -69,7 +63,12 @@ async function ProfileContent({ searchParams }: ProfilePageProps) {
     })
     .from(users)
     .innerJoin(workers, eq(users.id, workers.userId))
-    .where(and(eq(users.id, userId), eq(users.role, "WORKER")));
+    .where(
+      and(
+        eq(users.id, session.user.id),
+        eq(users.role, "WORKER")
+      )
+    );
 
   const worker = profiles[0];
 
@@ -86,7 +85,7 @@ async function ProfileContent({ searchParams }: ProfilePageProps) {
   return (
     <div className="profile-page">
       {/* ===== HEADER ===== */}
-      <div className="profile-header">
+      <div className="profile-header prof-enter" style={{ animationDelay: "0ms" }}>
         <div>
           <h1>My Profile</h1>
           <p>Manage your personal information</p>
@@ -94,10 +93,13 @@ async function ProfileContent({ searchParams }: ProfilePageProps) {
       </div>
 
       {/* ===== TOP CARD ===== */}
-      <div className="profile-page-card profile-hero">
+      <div
+        className="profile-page-card profile-hero prof-enter"
+        style={{ animationDelay: "150ms" }}
+      >
         <div className="profile-banner">
           <div className="profile-page-avatar">
-            {worker.fullName.charAt(0).toUpperCase()}
+            <UserRound size={48} fill="currentColor" strokeWidth={0} />
           </div>
 
           <div className="profile-heading">
@@ -132,17 +134,15 @@ async function ProfileContent({ searchParams }: ProfilePageProps) {
             >
               {worker.accountStatus}
             </span>
-
-            <button type="button" className="edit-profile-btn">
-              <Pencil size={18} fill="currentColor" />
-              Edit Profile
-            </button>
           </div>
         </div>
       </div>
 
       {/* ===== ACCOUNT INFORMATION ===== */}
-      <div className="profile-page-card">
+      <div
+        className="profile-page-card prof-enter"
+        style={{ animationDelay: "300ms" }}
+      >
         <div className="profile-account-details">
           <h3>
             <UserRound size={26} fill="currentColor" />

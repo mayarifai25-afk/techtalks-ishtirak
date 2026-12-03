@@ -1,0 +1,255 @@
+/* =================================
+   ISHTIRAK WORKER DASHBOARD
+   CLEAN LIGHT-BLUE THEME (NO SIDEBAR)
+================================= */
+
+.dashboard-content {
+  width: 100%;
+  max-width: 1240px;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  min-height: 100vh;
+  background: linear-gradient(
+    180deg,
+    #eef5fc 0%,
+    #f6faff 48%,
+    #eaf2fb 100%
+  );
+  color: #102e65;
+}
+
+/* =================================
+   MAIN DASHBOARD CARDS
+================================= */
+
+.dashboard-content .dashboard-card {
+  background: #ffffff !important;
+  border: 1px solid #dce8f6 !important;
+  border-radius: 20px;
+  box-shadow: 0 8px 24px rgba(16, 46, 101, 0.05);
+  transition:
+    transform 0.28s ease,
+    box-shadow 0.28s ease,
+    border-color 0.28s ease;
+}
+
+.dashboard-content .dashboard-card:hover {
+  transform: translateY(-3px);
+  border-color: #b7d2f2 !important;
+  box-shadow: 0 14px 30px rgba(23, 75, 155, 0.09);
+}
+
+/* =================================
+   HEADINGS & TEXT
+================================= */
+
+.dashboard-content h1,
+.dashboard-content h2,
+.dashboard-content h3 {
+  color: #102b5c;
+}
+
+.dashboard-content p {
+  color: #5b6d88;
+}
+
+/* =================================
+   WELCOME BANNER (SOFT TOP FADE)
+================================= */
+
+.dashboard-content .welcome-banner {
+  border: 1px solid #d4e3f4;
+  box-shadow: 0 10px 26px rgba(16, 46, 101, 0.08);
+}
+
+.dashboard-content .welcome-banner h1 {
+  color: #0e2958 !important;
+  text-shadow: 0 1px 10px rgba(255, 255, 255, 0.75);
+}
+
+.dashboard-content .welcome-banner .banner-subtitle {
+  color: #2b4570 !important;
+  text-shadow: 0 1px 8px rgba(255, 255, 255, 0.7);
+}
+
+.dashboard-content .date-badge {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border: 1px solid #dbe7f5 !important;
+  color: #163e7d !important;
+  box-shadow: 0 6px 16px rgba(16, 46, 101, 0.1);
+}
+
+/* =================================
+   PROFILE SECTION
+================================= */
+
+.dashboard-content .profile-avatar {
+  background: linear-gradient(145deg, #e7f1fc, #cfe2f8) !important;
+  border: 4px solid #f2f7fd !important;
+  color: #1d63c4 !important;
+  box-shadow: 0 6px 16px rgba(29, 99, 196, 0.12);
+}
+
+.dashboard-content .profile-role {
+  color: #4c6485 !important;
+  font-weight: 600;
+}
+
+.dashboard-content .profile-meta-icon {
+  color: #1d63c4 !important;
+}
+
+.dashboard-content .profile-btn {
+  background: #ffffff !important;
+  border: 1.5px solid #c9ddf5 !important;
+  color: #154996 !important;
+  transition: all 0.25s ease;
+}
+
+.dashboard-content .profile-btn:hover {
+  background: #eff6ff !important;
+  border-color: #8cb6e8 !important;
+  color: #0f3670 !important;
+}
+
+/* =================================
+   STATISTICS CARDS (SOFT TINTED CARDS)
+================================= */
+
+.dashboard-content .stat-tile {
+  border-radius: 16px !important;
+  border: 1px solid #e2ecf8 !important;
+  box-shadow: 0 4px 14px rgba(16, 46, 101, 0.04) !important;
+  transition: transform 0.25s ease, box-shadow 0.25s ease !important;
+}
+
+.dashboard-content .stat-tile:hover {
+  transform: translateY(-3px) !important;
+  box-shadow: 0 10px 22px rgba(16, 46, 101, 0.08) !important;
+}
+
+.dashboard-content .stat-tile-blue {
+  background: linear-gradient(180deg, #f3f8ff 0%, #e4effd 100%) !important;
+}
+
+.dashboard-content .stat-tile-sky {
+  background: linear-gradient(180deg, #f4f9ff 0%, #e7f1fd 100%) !important;
+}
+
+.dashboard-content .stat-tile-mint {
+  background: linear-gradient(180deg, #f2fbf6 0%, #e2f5ea 100%) !important;
+}
+
+.dashboard-content .stat-tile-peach {
+  background: linear-gradient(180deg, #fff9f2 0%, #ffeedc 100%) !important;
+}
+
+.dashboard-content .stat-icon-blue {
+  background: #dbeafe !important;
+  color: #1d4ed8 !important;
+}
+
+.dashboard-content .stat-icon-sky {
+  background: #e0f2fe !important;
+  color: #0284c7 !important;
+}
+
+.dashboard-content .stat-icon-mint {
+  background: #22c55e !important;
+  color: #ffffff !important;
+}
+
+.dashboard-content .stat-icon-peach {
+  background: #f59e0b !important;
+  color: #ffffff !important;
+}
+
+/* =================================
+   NEW CUSTOMERS SECTION
+================================= */
+
+.dashboard-content .customer-item-card {
+  background: #ffffff !important;
+  border: 1px solid #e2ecf8 !important;
+  border-radius: 16px !important;
+  box-shadow: 0 4px 14px rgba(16, 46, 101, 0.035) !important;
+}
+
+.dashboard-content .customer-avatar {
+  background: linear-gradient(145deg, #e8f2fd, #d3e5fa) !important;
+  color: #1d63c4 !important;
+  border-radius: 9999px !important;
+}
+
+.dashboard-content .customer-name {
+  text-transform: capitalize;
+  color: #102b5c !important;
+}
+
+.dashboard-content .new-badge {
+  background: #e4effd !important;
+  color: #174b9b !important;
+  border: 1px solid #c9ddf6 !important;
+}
+
+.dashboard-content .view-details-btn {
+  background: linear-gradient(135deg, #123e82 0%, #1d63c4 100%) !important;
+  color: #ffffff !important;
+  transition: all 0.25s ease;
+}
+
+.dashboard-content .view-details-btn:hover {
+  background: linear-gradient(135deg, #0e3168 0%, #1752a6 100%) !important;
+  box-shadow: 0 6px 16px rgba(18, 62, 130, 0.24);
+}
+
+.dashboard-content .view-all-link {
+  color: #1d63c4 !important;
+}
+
+/* =================================
+   ANIMATIONS
+================================= */
+
+.dashboard-enter {
+  opacity: 0;
+  animation: dashboardReveal 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes dashboardReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(-18px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.dashboard-float {
+  animation: dashboardFloat 3.4s ease-in-out infinite;
+}
+
+@keyframes dashboardFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-enter,
+  .dashboard-float {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+  }
+
+  .dashboard-content .dashboard-card,
+  .dashboard-content .stat-tile {
+    transition: none !important;
+  }
+}

@@ -1,22 +1,21 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-
+import { Inter, Noto_Sans_Arabic } from "next/font/google";
 import "./globals.css";
-import Sidebar from "./components/Sidebar";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const inter = Inter({
   subsets: ["latin"],
+  variable: "--font-inter",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+const arabic = Noto_Sans_Arabic({
+  subsets: ["arabic"],
+  variable: "--font-arabic",
 });
 
 export const metadata: Metadata = {
-  title: "Ishtirak | Worker Dashboard",
-  description: "Worker dashboard for Ishtirak",
+  title: "Ishtirak | اشتراك",
+  description:
+    "Neighborhood generator billing: subscriptions, meter readings and monthly bills.",
 };
 
 export default function RootLayout({
@@ -25,17 +24,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-screen">
-        <Sidebar />
-
-        <main className="dashboard-content">
-          {children}
-        </main>
-      </body>
+    <html lang="en" className={`${inter.variable} ${arabic.variable}`}>
+      <body>{children}</body>
     </html>
   );
 }

@@ -1,12 +1,13 @@
+import { loadEnvConfig } from "@next/env";
 import { defineConfig } from "drizzle-kit";
-import { config } from "dotenv";
-config({ path: ".env.local" });
+
+loadEnvConfig(process.cwd());
 
 export default defineConfig({
-  schema: "./drizzle/schema.ts",
-  out: "./drizzle/migrations",
+  schema: "./db/schema.ts",
+  out: "./drizzle",
   dialect: "postgresql",
   dbCredentials: {
-    url: process.env.DATABASE_URL!,
+    url: process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL!,
   },
 });
