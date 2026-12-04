@@ -4,7 +4,8 @@
 import { updateTag } from "next/cache";
 import { getSql } from "@/lib/db";
 import { getCurrentCustomer } from "@/lib/customer";
-import { hashPassword } from "@/lib/Password";
+import { hashPassword } from "@/lib/password";
+import { normalizeLebanesePhoneNumber } from "@/lib/customer-identifier";
 
 export type FormState = { ok: boolean; message: string };
 
@@ -15,15 +16,21 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
   if (!customer) return { ok: false, message: "Customer not found." };
 
   const fullName = String(formData.get("fullName") ?? "").trim();
-  const phone = String(formData.get("phone") ?? "").trim();
+  const rawPhone = String(formData.get("phone") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const address = String(formData.get("address") ?? "").trim();
   const area = String(formData.get("area") ?? "").trim();
 
   if (fullName.length < 2 || fullName.length > 80) return { ok: false, message: "Enter a valid full name." };
-  if (!/^[+\d\s-]{7,20}$/.test(phone)) return { ok: false, message: "Enter a valid phone number." };
   if (!EMAIL_RE.test(email) || email.length > 120) return { ok: false, message: "Enter a valid email address." };
   if (address.length > 200 || area.length > 100) return { ok: false, message: "Address or area is too long." };
+
+  // الهاتف اختياري: إذا فاضي منحافظ على القيمة الحالية بالداتابيس
+  let phone: string | null = null;
+  if (rawPhone) {
+    phone = normalizeLebanesePhoneNumber(rawPhone);
+    if (!phone) return { ok: false, message: "Enter a valid phone number." };
+  }
 
   try {
     const sql = getSql();
@@ -33,7 +40,7 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
       WITH c AS (
         UPDATE customers
         SET full_name = ${fullName},
-            phone = ${phone},
+            phone = COALESCE(${phone}, phone),
             address = ${address || null},
             area = ${area || null}
         WHERE id = ${customer.id}
@@ -41,15 +48,21 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
       )
       UPDATE users
       SET full_name = ${fullName},
-          phone = ${phone},
+          phone = COALESCE(${phone}, phone),
           email = ${email}
       WHERE customer_id IN (SELECT id FROM c)
     `;
   } catch (e) {
     console.error(e);
-    // 23505 = unique violation (the email belongs to another user)
+    // 23505 = unique violation (email or phone belongs to another user)
     if ((e as { code?: string }).code === "23505") {
-      return { ok: false, message: "This email is already used by another account." };
+      const constraint = (e as { constraint?: string }).constraint ?? "";
+      return {
+        ok: false,
+        message: constraint.includes("phone")
+          ? "This phone number is already used by another account."
+          : "This email is already used by another account.",
+      };
     }
     return { ok: false, message: "Could not save. Please try again." };
   }

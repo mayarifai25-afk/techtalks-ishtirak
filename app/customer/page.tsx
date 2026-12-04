@@ -2,7 +2,10 @@ import { Suspense } from "react";
 import EmptyState from "@/components/customer/EmptyState";
 import TodayDate from "@/components/customer/TodayDate";
 import { firstName, getCurrentCustomer } from "@/lib/customer";
-
+// app/customer/page.tsx
+// app/customer/profile/page.tsx
+// app/customer/dashboard/page.tsx (إذا موجودة)
+export const instant = false;
 
 const banner = [
   "linear-gradient(90deg, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.6) 45%, rgba(255,255,255,0) 100%)",

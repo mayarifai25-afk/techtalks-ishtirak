@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { cacheLife, cacheTag } from "next/cache";
 import { getSql } from "./db";
+import { getSessionUser } from "./session";
 
 // Reads from "customers" (+ the email of the linked row in "users"):
 // id, full_name, phone, address, area, registration_date, customer_status, email
@@ -36,9 +37,10 @@ export const initials = (name: string) =>
     .map((w) => w[0]?.toUpperCase() ?? "")
     .join("");
 
-// Cached query. updateTag("customer") in the profile action refreshes it.
+// Cached query. المفتاح تبع الكاش هو customerId، فكل عميل إلو كاش لحاله.
+// updateTag("customer") in the profile action refreshes it.
 // It throws on error, so a failed query is never stored in the cache.
-async function loadCustomer(demoId: string | null): Promise<Customer | null> {
+async function loadCustomer(customerId: string): Promise<Customer | null> {
   "use cache";
   cacheTag("customer");
   cacheLife("minutes");
@@ -56,8 +58,7 @@ async function loadCustomer(demoId: string | null): Promise<Customer | null> {
       c.customer_status
     FROM customers c
     LEFT JOIN users u ON u.customer_id = c.id
-    WHERE (${demoId}::uuid IS NULL OR c.id = ${demoId}::uuid)
-    ORDER BY c.registration_date, c.full_name
+    WHERE c.id = ${customerId}::uuid
     LIMIT 1
   `) as Row[];
 
@@ -76,14 +77,19 @@ async function loadCustomer(demoId: string | null): Promise<Customer | null> {
   };
 }
 
-// TEMPORARY: there is no login yet, so we pick a customer.
-// - If DEMO_CUSTOMER_ID is set in .env.local (a customers.id), that customer is used.
-// - Otherwise the first customer (oldest registration date, then by name).
-// When login exists, read the logged-in user OUTSIDE loadCustomer and pass the id as an argument.
+// بيقرأ المستخدم المسجّل برّا loadCustomer وبيبعت الـ id كـ argument
 export const getCurrentCustomer = cache(
   async (): Promise<{ customer: Customer | null; error: string | null }> => {
     try {
-      const customer = await loadCustomer(process.env.DEMO_CUSTOMER_ID ?? null);
+      const user = await getSessionUser();
+
+      if (!user) return { customer: null, error: "Not authenticated" };
+      if (!user.customerId) {
+        
+        return { customer: null, error: "No customer linked to this account" };
+      }
+
+      const customer = await loadCustomer(user.customerId);
       return { customer, error: null };
     } catch (e) {
       console.error("getCurrentCustomer failed:", e);

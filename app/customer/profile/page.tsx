@@ -2,6 +2,10 @@
 import EmptyState from "@/components/customer/EmptyState";
 import ProfileForm from "@/components/customer/ProfileForm";
 import { getCurrentCustomer, initials } from "@/lib/customer";
+// app/customer/page.tsx
+// app/customer/profile/page.tsx
+// app/customer/dashboard/page.tsx (إذا موجودة)
+export const instant = false;
 
 export default async function ProfilePage() {
   const { customer, error } = await getCurrentCustomer();
