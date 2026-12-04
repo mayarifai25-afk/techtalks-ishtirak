@@ -343,7 +343,9 @@ const database = (options: BetterAuthOptions) => {
 
 export const auth = betterAuth({
   database,
-
+ session: {
+    cookieCache: { enabled: true, maxAge: 5 * 60 },
+  },
   hooks: {
     before: createAuthMiddleware(async (context) => {
       const body =

@@ -24,7 +24,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${arabic.variable}`}>
+    <html
+      lang="en"
+      className={`${inter.variable} ${arabic.variable}`}
+      suppressHydrationWarning
+    >
       <body>{children}</body>
     </html>
   );
