@@ -50,10 +50,9 @@ async function DashboardContent() {
     headers: await headers(),
   });
 
-  if (!session || session.user.role !== "worker") {
-    return <p className="p-6 text-sm text-red-600">Unauthorized access.</p>;
-  }
-
+ if (!session || session.user.role !== "WORKER") {
+  return <p className="p-6 text-sm text-red-600">Unauthorized access.</p>;
+}
   // GET WORKER PROFILE
   const [profile] = await db
     .select({

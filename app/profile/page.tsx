@@ -38,7 +38,7 @@ async function ProfileContent() {
     headers: await headers(),
   });
 
-  if (!session || session.user.role !== "worker") {
+  if (!session || session.user.role !== "WORKER") {
     return (
       <div className="profile-page">
         <h1>Unauthorized access.</h1>
