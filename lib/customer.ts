@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { cacheLife, cacheTag } from "next/cache";
-import { getSql } from "./db";
+import { getSql } from "./neon";
 import { getSessionUser } from "./session";
 
 // Reads from "customers" (+ the email of the linked row in "users"):
@@ -68,7 +68,7 @@ async function loadCustomer(customerId: string): Promise<Customer | null> {
   return {
     id: r.id,
     fullName: r.full_name,
-    phone: r.phone,
+   phone: r.phone.startsWith("no-phone:") ? "" : r.phone,
     email: r.email,
     address: r.address,
     area: r.area,

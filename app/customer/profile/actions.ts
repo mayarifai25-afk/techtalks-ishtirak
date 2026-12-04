@@ -1,15 +1,14 @@
 "use server";
 
 // app/customer/profile/actions.ts
+import { headers } from "next/headers";
 import { updateTag } from "next/cache";
-import { getSql } from "@/lib/db";
+import { getSql } from "@/lib/neon";
+import { auth } from "@/lib/auth";
 import { getCurrentCustomer } from "@/lib/customer";
-import { hashPassword } from "@/lib/password";
 import { normalizeLebanesePhoneNumber } from "@/lib/customer-identifier";
 
 export type FormState = { ok: boolean; message: string };
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function updateProfile(_prev: FormState, formData: FormData): Promise<FormState> {
   const { customer } = await getCurrentCustomer();
@@ -17,12 +16,10 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
 
   const fullName = String(formData.get("fullName") ?? "").trim();
   const rawPhone = String(formData.get("phone") ?? "").trim();
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const address = String(formData.get("address") ?? "").trim();
   const area = String(formData.get("area") ?? "").trim();
 
   if (fullName.length < 2 || fullName.length > 80) return { ok: false, message: "Enter a valid full name." };
-  if (!EMAIL_RE.test(email) || email.length > 120) return { ok: false, message: "Enter a valid email address." };
   if (address.length > 200 || area.length > 100) return { ok: false, message: "Address or area is too long." };
 
   // الهاتف اختياري: إذا فاضي منحافظ على القيمة الحالية بالداتابيس
@@ -34,8 +31,8 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
 
   try {
     const sql = getSql();
-    // One statement: updates customers, then copies name + phone + email to the linked users row.
-    // If any part fails, nothing is saved.
+    // One statement: updates customers, then copies name + phone to the linked users row.
+    // The email is NOT changed here (it is the login identity).
     await sql`
       WITH c AS (
         UPDATE customers
@@ -48,21 +45,14 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
       )
       UPDATE users
       SET full_name = ${fullName},
-          phone = COALESCE(${phone}, phone),
-          email = ${email}
+          phone = COALESCE(${phone}, phone)
       WHERE customer_id IN (SELECT id FROM c)
     `;
   } catch (e) {
     console.error(e);
-    // 23505 = unique violation (email or phone belongs to another user)
+    // 23505 = unique violation (phone belongs to another user)
     if ((e as { code?: string }).code === "23505") {
-      const constraint = (e as { constraint?: string }).constraint ?? "";
-      return {
-        ok: false,
-        message: constraint.includes("phone")
-          ? "This phone number is already used by another account."
-          : "This email is already used by another account.",
-      };
+      return { ok: false, message: "This phone number is already used by another account." };
     }
     return { ok: false, message: "Could not save. Please try again." };
   }
@@ -83,17 +73,11 @@ export async function changePassword(_prev: FormState, formData: FormData): Prom
   if (password !== confirm) return { ok: false, message: "Passwords do not match." };
 
   try {
-    const hash = await hashPassword(password);
-    const sql = getSql();
-    const rows = await sql`
-      UPDATE users
-      SET password_hash = ${hash}
-      WHERE customer_id = ${customer.id}
-      RETURNING customer_id
-    `;
-    if ((rows as unknown[]).length === 0) {
-      return { ok: false, message: "No login account is linked to this customer." };
-    }
+    // Better Auth يخزّن الهاش بجدول account بالتنسيق الصحيح
+    await auth.api.setPassword({
+      body: { newPassword: password },
+      headers: await headers(),
+    });
   } catch (e) {
     console.error(e);
     return { ok: false, message: "Could not update the password. Please try again." };

@@ -38,7 +38,7 @@ function validate(f: Fields, mode: "add" | "edit"): Errs {
   return e;
 }
 
-export function WorkersView() {
+export function WorkersView({ initial }: { initial?: ListData }) {
   const { t, lang } = useI18n();
   const router = useRouter();
   const sp = useSearchParams();
@@ -48,8 +48,9 @@ export function WorkersView() {
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
   const [reload, setReload] = useState(0);
-  const [data, setData] = useState<ListData | null>(null);
-  const [res, setRes] = useState<{ key: string; err: string } | null>(null);
+  const [data, setData] = useState<ListData | null>(initial ?? null);
+  // "||1|0" is the key of the unfiltered first page, which the server already loaded.
+  const [res, setRes] = useState<{ key: string; err: string } | null>(initial ? { key: "||1|0", err: "" } : null);
 
   const key = `${q}|${status}|${page}|${reload}`;
   const loading = res?.key !== key;
@@ -69,6 +70,7 @@ export function WorkersView() {
   }, [search]);
 
   useEffect(() => {
+    if (initial && res?.key === key) return; // first page already came from the server
     const ctrl = new AbortController();
     const params = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) });
     if (q) params.set("search", q);
@@ -139,7 +141,11 @@ export function WorkersView() {
           {loadErr ? (
             <div className="note e">{loadErr} <button className="btn sm" style={{ marginInlineStart: 8 }} onClick={() => setReload((x) => x + 1)}>{t("wk.retry")}</button></div>
           ) : !data ? (
-            <div className="empty">{t("wk.loading")}</div>
+            <div aria-busy="true">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="sk" style={{ height: 52, marginBottom: 10 }} />
+              ))}
+            </div>
           ) : data.items.length === 0 ? (
             <div className="empty">{hasFilters ? t("wk.empty") : t("wk.emptyAll")}</div>
           ) : (

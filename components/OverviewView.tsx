@@ -11,6 +11,7 @@ import type { Key } from "@/i18n/dict";
 const MONTHS = ["Jun", "Jul", "Aug", "Sep", "Oct", "Nov"] as const;
 const MWH = [168, 181, 196, 204, 198, 212];
 const REV = [33, 36, 38, 40, 39, 42];
+// "Partially Paid" removed: the MVP accepts full payments only (TDD Section 7.1, Rule 4).
 const STATS: { icon: IconName; value: string; label: Key; tone: string; href: string }[] = [
   { icon: "users", value: "1,248", label: "stat.customers", tone: "", href: "/admin/customers" },
   { icon: "ok", value: "1,126", label: "stat.subs", tone: "g", href: "/admin/tariffs" },
@@ -19,14 +20,14 @@ const STATS: { icon: IconName; value: string; label: Key; tone: string; href: st
   { icon: "zap", value: "212,480", label: "stat.kwh", tone: "a", href: "/admin/reports" },
   { icon: "cash", value: "$42,490", label: "stat.revenue", tone: "g", href: "/admin/reports" },
   { icon: "warn", value: "184", label: "stat.unpaid", tone: "r", href: "/admin/billing" },
-  { icon: "file", value: "97", label: "stat.partial", tone: "a", href: "/admin/billing" },
+  { icon: "ok", value: "845", label: "stat.paid", tone: "g", href: "/admin/billing" },
 ];
 const CUSTOMERS = [["Ali Hamdan", "Baalbek"], ["Fatima Ali", "Baalbek"], ["Ahmad Khoury", "Baalbek"]];
 const READINGS = [["M001", "1387.6", "Accepted"], ["M002", "2300", "Accepted"], ["M003", "1800", "Flagged"], ["M004", "2750", "Duplicate"]];
-const BILLS = [["B-1041", "45", "Unpaid"], ["B-1040", "40", "Paid"], ["B-1039", "38.5", "Partially Paid"], ["B-1038", "42", "Unpaid"]];
+const BILLS = [["B-1041", "45", "Unpaid"], ["B-1040", "40", "Paid"], ["B-1039", "38.5", "Paid"], ["B-1038", "42", "Unpaid"]];
 const PAYMENTS = [["Hussein Saleh", "40"], ["Sara Mansour", "20"], ["Ahmad Khoury", "62"], ["Fatima Hussein", "45"]];
 const WORKERS = [["Ahmad Youssef", 38, "$3,840"], ["Sara Haidar", 30, "$2,910"], ["Hussein Fakih", 25, "$2,140"], ["Ali Mhanna", 9, "$720"]] as const;
-const TONE: Record<string, string> = { Paid: "ok", Unpaid: "no", "Partially Paid": "wa", Accepted: "ok", Flagged: "wa", Rejected: "no", Duplicate: "in" };
+const TONE: Record<string, string> = { Paid: "ok", Unpaid: "no", Accepted: "ok", Flagged: "wa", Rejected: "no", Duplicate: "in" };
 
 function Card({ icon, title, children }: { icon: IconName; title: string; children: ReactNode }) {
   return <div className="card"><h3><span><Icon name={icon} />{title}</span></h3>{children}</div>;
@@ -77,7 +78,6 @@ export function OverviewView() {
             <Donut items={[
               { label: t("st.Paid"), value: 845, color: "#16a34a" },
               { label: t("st.Unpaid"), value: 184, color: "#dc2626" },
-              { label: t("st.Partially Paid"), value: 97, color: "#F59E0B" },
             ]} />
           </Card>
         </div>
