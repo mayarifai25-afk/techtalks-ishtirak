@@ -31,6 +31,8 @@ type Props = {
   customers: Customer[];
 };
 
+const INITIAL_VISIBLE_COUNT = 6;
+
 function formatDate(value: Date | string | null | undefined) {
   if (!value) return "Not available";
 
@@ -66,6 +68,7 @@ function formatPhone(phone: string | null | undefined) {
 
 export default function CustomersClient({ customers }: Props) {
   const [search, setSearch] = useState("");
+  const [showAll, setShowAll] = useState(false);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(
     null
   );
@@ -91,6 +94,17 @@ export default function CustomersClient({ customers }: Props) {
       ].some((value) => String(value ?? "").toLowerCase().includes(query))
     );
   }, [customers, search]);
+
+  // VISIBLE LIST (LIMIT UNTIL SHOW ALL IS CLICKED)
+  const visibleCustomers = useMemo(() => {
+    if (showAll || search.trim()) {
+      return filteredCustomers;
+    }
+    return filteredCustomers.slice(0, INITIAL_VISIBLE_COUNT);
+  }, [filteredCustomers, showAll, search]);
+
+  const hasMoreCustomers =
+    !search.trim() && filteredCustomers.length > INITIAL_VISIBLE_COUNT;
 
   // MODAL ESCAPE + BODY SCROLL LOCK
   useEffect(() => {
@@ -249,7 +263,10 @@ export default function CustomersClient({ customers }: Props) {
             <input
               type="text"
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setShowAll(false);
+              }}
               placeholder="Search name, phone, area..."
               className="w-full rounded-xl border border-slate-200 bg-[#f8faff] py-3 pl-11 pr-10 text-sm outline-none transition-all placeholder:text-slate-400 focus:border-[#2864c7] focus:ring-4 focus:ring-blue-100"
             />
@@ -269,7 +286,7 @@ export default function CustomersClient({ customers }: Props) {
 
         {/* CUSTOMER LIST */}
         <div className="p-4 sm:p-6">
-          {filteredCustomers.length === 0 ? (
+          {visibleCustomers.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 text-center">
               <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-blue-50 text-[#2864c7]">
                 <Users size={38} />
@@ -294,148 +311,166 @@ export default function CustomersClient({ customers }: Props) {
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-              {filteredCustomers.map((customer, index) => {
-                const isActive =
-                  String(customer.customerStatus).toLowerCase() === "active";
+            <>
+              <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+                {visibleCustomers.map((customer, index) => {
+                  const isActive =
+                    String(customer.customerStatus).toLowerCase() === "active";
 
-                return (
-                  <article
-                    key={`${search}-${customer.id}`}
-                    style={{
-                      animationDelay: `${460 + Math.min(index, 12) * 90}ms`,
-                    }}
-                    className="cust-card-reveal group relative isolate overflow-hidden rounded-2xl border border-blue-300/30 bg-gradient-to-br from-[#102b78] via-[#1749b8] to-[#2879ed] p-5 text-white shadow-[0_10px_28px_rgba(18,63,160,0.22)] transition-all duration-500 ease-out hover:-translate-y-2 hover:scale-[1.015] hover:shadow-[0_22px_50px_rgba(18,63,160,0.38)] sm:p-6"
+                  return (
+                    <article
+                      key={`${search}-${customer.id}`}
+                      style={{
+                        animationDelay: `${460 + Math.min(index, 12) * 90}ms`,
+                      }}
+                      className="cust-card-reveal group relative isolate overflow-hidden rounded-2xl border border-blue-300/30 bg-gradient-to-br from-[#102b78] via-[#1749b8] to-[#2879ed] p-5 text-white shadow-[0_10px_28px_rgba(18,63,160,0.22)] transition-all duration-500 ease-out hover:-translate-y-2 hover:scale-[1.015] hover:shadow-[0_22px_50px_rgba(18,63,160,0.38)] sm:p-6"
+                    >
+                      {/* BACKGROUND GLOW */}
+                      <div className="pointer-events-none absolute -right-16 -top-24 -z-10 h-64 w-64 rounded-full bg-cyan-300/15 blur-2xl transition-all duration-700 group-hover:scale-150 group-hover:bg-cyan-200/25" />
+                      <div className="pointer-events-none absolute -bottom-24 left-1/4 -z-10 h-52 w-52 rounded-full bg-blue-300/20 blur-2xl transition-all duration-700 group-hover:scale-150" />
+                      <div className="pointer-events-none absolute -left-10 top-1/2 -z-10 h-40 w-40 -translate-y-1/2 rounded-full bg-indigo-400/10 blur-3xl" />
+
+                      {/* LIGHT SWEEP */}
+                      <div className="pointer-events-none absolute inset-y-0 -left-1/2 z-20 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-1000 ease-in-out group-hover:translate-x-[450%]" />
+
+                      {/* TOP BLUE LINE */}
+                      <div className="absolute inset-x-8 top-0 h-[2px] rounded-full bg-gradient-to-r from-transparent via-cyan-200/80 to-transparent opacity-70 transition-all duration-500 group-hover:inset-x-2 group-hover:opacity-100" />
+
+                      {/* CUSTOMER HEADER */}
+                      <div className="relative flex items-start justify-between gap-3">
+                        <div className="flex min-w-0 items-center gap-4">
+                          <div className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/40 bg-gradient-to-br from-white/30 to-white/10 text-lg font-extrabold text-white shadow-lg backdrop-blur-md transition-all duration-500 group-hover:rotate-3 group-hover:scale-110 group-hover:border-cyan-200/70">
+                            {getInitials(customer.fullName)}
+
+                            <div className="absolute -inset-1 -z-10 rounded-2xl bg-cyan-300/20 opacity-0 blur-md transition-opacity duration-500 group-hover:opacity-100" />
+                          </div>
+
+                          <div className="min-w-0">
+                            <h3 className="truncate text-lg font-bold text-white drop-shadow-sm">
+                              {customer.fullName}
+                            </h3>
+
+                            <p className="mt-1 text-xs font-medium text-blue-100/80">
+                              Customer
+                            </p>
+                          </div>
+                        </div>
+
+                        <span
+                          className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-bold shadow-sm backdrop-blur-md ${
+                            isActive
+                              ? "border-emerald-200/30 bg-emerald-300/20 text-emerald-100"
+                              : "border-white/20 bg-white/10 text-blue-100"
+                          }`}
+                        >
+                          <span className="mr-1 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-current" />
+                          {customer.customerStatus}
+                        </span>
+                      </div>
+
+                      {/* DIVIDER */}
+                      <div className="my-5 border-t border-dashed border-white/20 transition-colors duration-500 group-hover:border-cyan-200/40" />
+
+                      {/* CUSTOMER DETAILS */}
+                      <div className="relative grid grid-cols-1 gap-5 sm:grid-cols-2">
+                        {/* PHONE */}
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-cyan-100 shadow-inner backdrop-blur-md transition-all duration-300 group-hover:border-cyan-200/40 group-hover:bg-white/20">
+                            <Phone size={18} />
+                          </div>
+
+                          <div className="min-w-0">
+                            <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-blue-200">
+                              Phone
+                            </p>
+
+                            <p className="mt-1 truncate text-sm font-semibold text-white">
+                              {formatPhone(customer.phone)}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* AREA */}
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-cyan-100 shadow-inner backdrop-blur-md transition-all duration-300 group-hover:border-cyan-200/40 group-hover:bg-white/20">
+                            <MapPin size={18} />
+                          </div>
+
+                          <div className="min-w-0">
+                            <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-blue-200">
+                              Area
+                            </p>
+
+                            <p className="mt-1 truncate text-sm font-semibold text-white">
+                              {customer.area || "Not specified"}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* REGISTRATION DATE */}
+                        <div className="flex min-w-0 items-center gap-3 sm:col-span-2">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-cyan-100 shadow-inner backdrop-blur-md transition-all duration-300 group-hover:border-cyan-200/40 group-hover:bg-white/20">
+                            <CalendarDays size={18} />
+                          </div>
+
+                          <div className="min-w-0">
+                            <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-blue-200">
+                              Registration Date
+                            </p>
+
+                            <p className="mt-1 text-sm font-semibold text-white">
+                              {formatDate(customer.registrationDate)}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* CARD FOOTER */}
+                      <div className="relative mt-5 flex items-center justify-between gap-3 border-t border-white/20 pt-4">
+                        <span className="min-w-0 truncate text-xs font-medium text-blue-200">
+                          ID: {customer.id.slice(0, 8)}
+                        </span>
+
+                        <button
+                          type="button"
+                          onClick={() => openCustomerDetails(customer)}
+                          className="group/btn flex shrink-0 items-center gap-2 rounded-xl border border-white/20 bg-white/15 px-4 py-2.5 text-xs font-bold text-white shadow-lg backdrop-blur-md transition-all duration-300 hover:border-white/40 hover:bg-white hover:text-[#174b9b] hover:shadow-[0_8px_20px_rgba(0,0,0,0.15)] active:scale-95"
+                        >
+                          View Details
+
+                          <ArrowUpRight
+                            size={16}
+                            className="transition-transform duration-300 group-hover/btn:translate-x-1 group-hover/btn:-translate-y-1"
+                          />
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+
+              {/* SHOW ALL / SHOW LESS BUTTON */}
+              {hasMoreCustomers && (
+                <div className="mt-7 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setShowAll((prev) => !prev)}
+                    className="rounded-xl border border-blue-200 bg-[#f0f6ff] px-6 py-2.5 text-xs font-bold text-[#174b9b] shadow-sm transition-all duration-200 hover:border-[#2864c7] hover:bg-[#174b9b] hover:text-white active:scale-95"
                   >
-                    {/* BACKGROUND GLOW */}
-                    <div className="pointer-events-none absolute -right-16 -top-24 -z-10 h-64 w-64 rounded-full bg-cyan-300/15 blur-2xl transition-all duration-700 group-hover:scale-150 group-hover:bg-cyan-200/25" />
-                    <div className="pointer-events-none absolute -bottom-24 left-1/4 -z-10 h-52 w-52 rounded-full bg-blue-300/20 blur-2xl transition-all duration-700 group-hover:scale-150" />
-                    <div className="pointer-events-none absolute -left-10 top-1/2 -z-10 h-40 w-40 -translate-y-1/2 rounded-full bg-indigo-400/10 blur-3xl" />
-
-                    {/* LIGHT SWEEP */}
-                    <div className="pointer-events-none absolute inset-y-0 -left-1/2 z-20 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-1000 ease-in-out group-hover:translate-x-[450%]" />
-
-                    {/* TOP BLUE LINE */}
-                    <div className="absolute inset-x-8 top-0 h-[2px] rounded-full bg-gradient-to-r from-transparent via-cyan-200/80 to-transparent opacity-70 transition-all duration-500 group-hover:inset-x-2 group-hover:opacity-100" />
-
-                    {/* CUSTOMER HEADER */}
-                    <div className="relative flex items-start justify-between gap-3">
-                      <div className="flex min-w-0 items-center gap-4">
-                        <div className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/40 bg-gradient-to-br from-white/30 to-white/10 text-lg font-extrabold text-white shadow-lg backdrop-blur-md transition-all duration-500 group-hover:rotate-3 group-hover:scale-110 group-hover:border-cyan-200/70">
-                          {getInitials(customer.fullName)}
-
-                          <div className="absolute -inset-1 -z-10 rounded-2xl bg-cyan-300/20 opacity-0 blur-md transition-opacity duration-500 group-hover:opacity-100" />
-                        </div>
-
-                        <div className="min-w-0">
-                          <h3 className="truncate text-lg font-bold text-white drop-shadow-sm">
-                            {customer.fullName}
-                          </h3>
-
-                          <p className="mt-1 text-xs font-medium text-blue-100/80">
-                            Customer
-                          </p>
-                        </div>
-                      </div>
-
-                      <span
-                        className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-bold shadow-sm backdrop-blur-md ${
-                          isActive
-                            ? "border-emerald-200/30 bg-emerald-300/20 text-emerald-100"
-                            : "border-white/20 bg-white/10 text-blue-100"
-                        }`}
-                      >
-                        <span className="mr-1 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-current" />
-                        {customer.customerStatus}
-                      </span>
-                    </div>
-
-                    {/* DIVIDER */}
-                    <div className="my-5 border-t border-dashed border-white/20 transition-colors duration-500 group-hover:border-cyan-200/40" />
-
-                    {/* CUSTOMER DETAILS */}
-                    <div className="relative grid grid-cols-1 gap-5 sm:grid-cols-2">
-                      {/* PHONE */}
-                      <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-cyan-100 shadow-inner backdrop-blur-md transition-all duration-300 group-hover:border-cyan-200/40 group-hover:bg-white/20">
-                          <Phone size={18} />
-                        </div>
-
-                        <div className="min-w-0">
-                          <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-blue-200">
-                            Phone
-                          </p>
-
-                          <p className="mt-1 truncate text-sm font-semibold text-white">
-                            {formatPhone(customer.phone)}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* AREA */}
-                      <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-cyan-100 shadow-inner backdrop-blur-md transition-all duration-300 group-hover:border-cyan-200/40 group-hover:bg-white/20">
-                          <MapPin size={18} />
-                        </div>
-
-                        <div className="min-w-0">
-                          <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-blue-200">
-                            Area
-                          </p>
-
-                          <p className="mt-1 truncate text-sm font-semibold text-white">
-                            {customer.area || "Not specified"}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* REGISTRATION DATE */}
-                      <div className="flex min-w-0 items-center gap-3 sm:col-span-2">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-cyan-100 shadow-inner backdrop-blur-md transition-all duration-300 group-hover:border-cyan-200/40 group-hover:bg-white/20">
-                          <CalendarDays size={18} />
-                        </div>
-
-                        <div className="min-w-0">
-                          <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-blue-200">
-                            Registration Date
-                          </p>
-
-                          <p className="mt-1 text-sm font-semibold text-white">
-                            {formatDate(customer.registrationDate)}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* CARD FOOTER */}
-                    <div className="relative mt-5 flex items-center justify-between gap-3 border-t border-white/20 pt-4">
-                      <span className="min-w-0 truncate text-xs font-medium text-blue-200">
-                        ID: {customer.id.slice(0, 8)}
-                      </span>
-
-                      <button
-                        type="button"
-                        onClick={() => openCustomerDetails(customer)}
-                        className="group/btn flex shrink-0 items-center gap-2 rounded-xl border border-white/20 bg-white/15 px-4 py-2.5 text-xs font-bold text-white shadow-lg backdrop-blur-md transition-all duration-300 hover:border-white/40 hover:bg-white hover:text-[#174b9b] hover:shadow-[0_8px_20px_rgba(0,0,0,0.15)] active:scale-95"
-                      >
-                        View Details
-
-                        <ArrowUpRight
-                          size={16}
-                          className="transition-transform duration-300 group-hover/btn:translate-x-1 group-hover/btn:-translate-y-1"
-                        />
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
+                    {showAll
+                      ? "Show Less"
+                      : `Show All (${filteredCustomers.length})`}
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
 
         {/* FOOTER */}
         <div className="border-t border-slate-100 bg-[#f9fbff] px-5 py-4 text-center text-xs text-slate-400">
-          Showing {filteredCustomers.length} of {customers.length} customers
+          Showing {visibleCustomers.length} of {filteredCustomers.length}{" "}
+          customers
         </div>
       </section>
 

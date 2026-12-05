@@ -4,6 +4,8 @@ import { and, eq } from "drizzle-orm";
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
+import Sidebar from "../components/Sidebar";
+import "../components/Sidebar.css";
 
 import {
   Phone,
@@ -26,9 +28,15 @@ function formatDate(value: Date | string | null | undefined) {
 
 export default function ProfilePage() {
   return (
-    <Suspense fallback={<div>Loading profile...</div>}>
-      <ProfileContent />
-    </Suspense>
+    <div className="worker-layout">
+      <Sidebar />
+
+      <div className="worker-main">
+        <Suspense fallback={<div>Loading profile...</div>}>
+          <ProfileContent />
+        </Suspense>
+      </div>
+    </div>
   );
 }
 

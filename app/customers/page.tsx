@@ -2,13 +2,24 @@ import { db } from "../../Lib-temp/db";
 import { customers } from "../../drizzle/schema";
 import { desc } from "drizzle-orm";
 import { Suspense } from "react";
+import Sidebar from "../components/Sidebar";
+import "../components/Sidebar.css";
 
 import CustomersClient from "./CustomersClient";
+
 export default function CustomersPage() {
   return (
-    <Suspense fallback={<p className="p-8 text-[#174b9b]">Loading customers...</p>}>
-      <CustomersContent />
-    </Suspense>
+    <div className="worker-layout">
+      <Sidebar />
+
+      <div className="worker-main">
+        <Suspense
+          fallback={<p className="p-8 text-[#174b9b]">Loading customers...</p>}
+        >
+          <CustomersContent />
+        </Suspense>
+      </div>
+    </div>
   );
 }
 
