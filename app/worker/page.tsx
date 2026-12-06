@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 
 import {
   UserRound,
@@ -45,14 +46,23 @@ export default function Dashboard() {
 }
 
 async function DashboardContent() {
-  // GET LOGGED-IN USER SESSION
+  // GET LOGGED-IN USER SESSION (reads fresh cookies on every request)
   const session = await auth.api.getSession({
     headers: await headers(),
   });
 
- if (!session || session.user.role !== "WORKER") {
-  return <p className="p-6 text-sm text-red-600">Unauthorized access.</p>;
-}
+  // No session -> send the user to login instead of showing an error
+  if (!session) {
+    redirect("/login");
+  }
+
+  
+
+  // Role check (case-insensitive, so "worker" and "WORKER" both pass)
+  if (String(session.user.role ?? "").toUpperCase() !== "WORKER") {
+    return <p className="p-6 text-sm text-red-600">Unauthorized access.</p>;
+  }
+
   // GET WORKER PROFILE
   const [profile] = await db
     .select({
@@ -70,31 +80,27 @@ async function DashboardContent() {
     return <p className="p-6 text-sm text-slate-600">Worker profile not found.</p>;
   }
 
-  // TOTAL CUSTOMERS
-  const [totalCustomers] = await db
-    .select({
-      value: count(),
-    })
-    .from(customers);
+  // TOTAL CUSTOMERS + NEW CUSTOMERS (run in parallel)
+  const [[totalCustomers], newCustomers] = await Promise.all([
+    db.select({ value: count() }).from(customers),
+    db
+      .select({
+        id: customers.id,
+        name: customers.fullName,
+        area: customers.address,
+      })
+      .from(customers)
+      .limit(2),
+  ]);
 
   // ACTIVE CUSTOMERS
   const activeCustomers = 0;
-
-  // NEW CUSTOMERS
-  const newCustomers = await db
-    .select({
-      id: customers.id,
-      name: customers.fullName,
-      area: customers.address,
-    })
-    .from(customers)
-    .limit(2);
 
   // STATISTICS
   const statistics = [
     {
       title: "Total Customers",
-      value: totalCustomers.value ?? 0,
+      value: totalCustomers?.value ?? 0,
       icon: FaUsers,
       tileClass: "stat-tile-blue",
       iconClass: "stat-icon-blue",
