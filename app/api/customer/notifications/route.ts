@@ -2,7 +2,7 @@
 import { NextResponse } from "next/server";
 import { headers, cookies } from "next/headers";
 import { auth } from "@/lib/auth";
-import { getSql } from "@/lib/db";
+import { getSql } from "@/lib/neon";
 
 
 async function getActiveCustomerUser() {

@@ -1,3 +1,4 @@
+
 // lib/password.ts
 // Password hashing with Node's built-in scrypt (no package to install).
 // Stored format: scrypt$<salt hex>$<hash hex>

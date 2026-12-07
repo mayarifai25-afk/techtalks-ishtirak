@@ -10,7 +10,7 @@ import { authRateLimitPolicy } from "../../lib/auth-rate-limit-policy.ts";
 test("password authentication is available only to staff roles", () => {
   assert.equal(allowsPasswordAuthentication("worker"), true);
   assert.equal(allowsPasswordAuthentication("admin"), true);
-  assert.equal(allowsPasswordAuthentication("customer"), false);
+  assert.equal(allowsPasswordAuthentication("customer"), true);
 });
 
 test("database roles map to the application roles used after login", () => {

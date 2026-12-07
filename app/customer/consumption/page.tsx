@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { cookies } from "next/headers";
 import EmptyState from "@/components/customer/EmptyState";
 import { getCurrentCustomer } from "@/lib/customer";
-import { getSql } from "@/lib/db";
+import { getSql } from "@/lib/neon";
 import { Zap, CalendarDays, Activity } from "lucide-react";
 import ExportCsvButton from "@/components/customer/ExportCsvButton";
 

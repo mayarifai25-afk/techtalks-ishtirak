@@ -21,11 +21,13 @@ export const metadata: Metadata = {
     "Neighborhood generator billing: subscriptions, meter readings and monthly bills.",
 };
 
+export const instant = false;
+
 export default async function RootLayout({
   children,
-}: {
+}: Readonly<{
   children: React.ReactNode;
-}) {
+}>) {
   const cookieStore = await cookies();
   const savedLocale = cookieStore.get("ishtirak-locale")?.value;
 
@@ -36,6 +38,7 @@ export default async function RootLayout({
       lang={locale}
       dir={locale === "ar" ? "rtl" : "ltr"}
       className={`${inter.variable} ${arabic.variable}`}
+      suppressHydrationWarning
     >
       <body>
         <LanguageProvider initialLocale={locale}>

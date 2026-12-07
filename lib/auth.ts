@@ -343,7 +343,9 @@ const database = (options: BetterAuthOptions) => {
 
 export const auth = betterAuth({
   database,
-
+ session: {
+    cookieCache: { enabled: true, maxAge: 5 * 60 },
+  },
   hooks: {
     before: createAuthMiddleware(async (context) => {
       const body =
@@ -480,12 +482,15 @@ export const auth = betterAuth({
           .from(users)
           .where(sql`lower(${users.email}) = ${email}`)
           .limit(1);
-        const isActiveCustomer =
-          existingUser &&
-          mapUserRole(existingUser.role) === "customer" &&
-          existingUser.accountStatus === "ACTIVE";
-
-        if (!isActiveCustomer) {
+        const canUseEmailOtpReset =
+  existingUser &&
+  existingUser.accountStatus === "ACTIVE" &&
+  allowsAuthentication(
+    mapUserRole(existingUser.role),
+    existingUser.accountStatus,
+    "password",
+  );
+        if (!canUseEmailOtpReset) {
           if (requesting) {
             return context.json({ success: true });
           }

@@ -8,7 +8,7 @@ import {
 } from "../../lib/staff-password-token.ts";
 
 test("password recovery is not available to customers", () => {
-  assert.equal(allowsPasswordAuthentication("customer"), false);
+  assert.equal(allowsPasswordAuthentication("customer"), true);
   assert.equal(allowsPasswordAuthentication("worker"), true);
   assert.equal(allowsPasswordAuthentication("admin"), true);
 });

@@ -1,16 +1,17 @@
-
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import EmptyState from "@/components/customer/EmptyState";
 import TodayDate from "@/components/customer/TodayDate";
 import { firstName, getCurrentCustomer } from "@/lib/customer";
-import { getSql } from "@/lib/db";
+import { getSql } from "@/lib/neon";
 import {
   Zap,
   Wallet,
   FileText,
   Receipt,
 } from "lucide-react";
+
+export const instant = false;
 
 type StatsRow = {
   latest_consumption: string;

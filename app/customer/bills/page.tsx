@@ -6,7 +6,7 @@ import BillDetailsButton, {
   type BillDetails,
 } from "@/components/customer/BillDetailsButton";
 import { getCurrentCustomer } from "@/lib/customer";
-import { getSql } from "@/lib/db";
+import { getSql } from "@/lib/neon";
 import { Wallet, Receipt, FileText, CalendarDays } from "lucide-react";
 
 type BillRow = BillDetails & {

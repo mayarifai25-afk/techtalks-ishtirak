@@ -1,9 +1,10 @@
 
 import { cache } from "react";
 import { cacheLife, cacheTag } from "next/cache";
-import { headers } from "next/headers";
-import { getSql } from "./db";
-import { auth } from "./auth";
+import { getSql } from "./neon";
+import { getSessionUser } from "./session";
+import { unstable_rethrow } from "next/navigation";    
+
 
 export type Customer = {
   id: string;
@@ -25,12 +26,6 @@ type CustomerRow = {
   area: string | null;
   registration_date: string | null;
   customer_status: string | null;
-};
-
-type UserRow = {
-  customer_id: string | null;
-  role: string;
-  account_status: string;
 };
 
 export const firstName = (name: string) =>
@@ -74,7 +69,7 @@ async function loadCustomer(customerId: string): Promise<Customer | null> {
   return {
     id: r.id,
     fullName: r.full_name,
-    phone: r.phone,
+    phone: r.phone.startsWith("no-phone:") ? "" : r.phone,
     email: r.email,
     address: r.address,
     area: r.area,
@@ -83,64 +78,59 @@ async function loadCustomer(customerId: string): Promise<Customer | null> {
   };
 }
 
-export const getCurrentCustomer = async (): Promise<{
-  customer: Customer | null;
-  error: string | null;
-}> => {
-  try {
-    const session = await auth.api.getSession({
-      headers: await headers(),
-    });
+export const getCurrentCustomer = cache(
+  async (): Promise<{
+    customer: Customer | null;
+    error: string | null;
+  }> => {
+    try {
+      const user = await getSessionUser();
 
-    if (!session?.user?.id) {
+      if (!user) {
+        return {
+          customer: null,
+          error: "Not authenticated.",
+        };
+      }
+
+      if (user.role !== "CUSTOMER") {
+        return {
+          customer: null,
+          error: "This account is not a customer account.",
+        };
+      }
+
+      if (!user.customerId) {
+        return {
+          customer: null,
+          error: "No customer linked to this account.",
+        };
+      }
+
+      const customer = await loadCustomer(user.customerId);
+
+      if (!customer || customer.customerStatus !== "ACTIVE") {
+        return {
+          customer: null,
+          error: "Customer account is not active.",
+        };
+      }
+
+      return {
+        customer,
+        error: null,
+      };
+    } catch (e) {
+       unstable_rethrow(e);
+      console.error("getCurrentCustomer failed:", e);
+
       return {
         customer: null,
-        error: "No active session found.",
+        error:
+          e instanceof Error
+            ? e.message
+            : "Unknown database error",
       };
     }
-
-    const sql = getSql();
-
-    const rows = (await sql`
-      SELECT customer_id, role, account_status
-      FROM users
-      WHERE id = ${session.user.id}::uuid
-      LIMIT 1
-    `) as UserRow[];
-
-    const user = rows[0];
-
-    if (
-      !user ||
-      user.role !== "CUSTOMER" ||
-      user.account_status !== "ACTIVE" ||
-      !user.customer_id
-    ) {
-      return {
-        customer: null,
-        error: "Customer account is not available.",
-      };
-    }
-
-    const customer = await loadCustomer(user.customer_id);
-
-    if (!customer || customer.customerStatus !== "ACTIVE") {
-      return {
-        customer: null,
-        error: "Customer account is not active.",
-      };
-    }
-
-    return {
-      customer,
-      error: null,
-    };
-  } catch (e) {
-    console.error("getCurrentCustomer failed:", e);
-
-    return {
-      customer: null,
-      error: e instanceof Error ? e.message : "Unknown database error",
-    };
   }
-};
+);
