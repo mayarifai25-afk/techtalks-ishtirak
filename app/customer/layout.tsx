@@ -4,6 +4,7 @@ import CustomerSidebar from "@/components/customer/CustomerSidebar";
 import TopBar from "@/components/customer/TopBar";
 import { getCurrentCustomer } from "@/lib/customer";
 
+export const instant = false;
 // Loads the customer from Neon, then renders the top bar with the name.
 async function Header() {
   const { customer } = await getCurrentCustomer();

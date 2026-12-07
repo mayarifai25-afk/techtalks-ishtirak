@@ -1,9 +1,10 @@
+
 import { cache } from "react";
 import { cacheLife, cacheTag } from "next/cache";
+import { headers } from "next/headers";
 import { getSql } from "./db";
+import { auth } from "./auth";
 
-// Reads from "customers" (+ the email of the linked row in "users"):
-// id, full_name, phone, address, area, registration_date, customer_status, email
 export type Customer = {
   id: string;
   fullName: string;
@@ -15,7 +16,7 @@ export type Customer = {
   customerStatus: string | null;
 };
 
-type Row = {
+type CustomerRow = {
   id: string;
   full_name: string;
   phone: string;
@@ -26,7 +27,14 @@ type Row = {
   customer_status: string | null;
 };
 
-export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
+type UserRow = {
+  customer_id: string | null;
+  role: string;
+  account_status: string;
+};
+
+export const firstName = (name: string) =>
+  name.trim().split(/\s+/)[0] ?? name;
 
 export const initials = (name: string) =>
   name
@@ -36,14 +44,14 @@ export const initials = (name: string) =>
     .map((w) => w[0]?.toUpperCase() ?? "")
     .join("");
 
-// Cached query. updateTag("customer") in the profile action refreshes it.
-// It throws on error, so a failed query is never stored in the cache.
-async function loadCustomer(demoId: string | null): Promise<Customer | null> {
+async function loadCustomer(customerId: string): Promise<Customer | null> {
   "use cache";
+
   cacheTag("customer");
   cacheLife("minutes");
 
   const sql = getSql();
+
   const rows = (await sql`
     SELECT
       c.id,
@@ -56,10 +64,9 @@ async function loadCustomer(demoId: string | null): Promise<Customer | null> {
       c.customer_status
     FROM customers c
     LEFT JOIN users u ON u.customer_id = c.id
-    WHERE (${demoId}::uuid IS NULL OR c.id = ${demoId}::uuid)
-    ORDER BY c.registration_date, c.full_name
+    WHERE c.id = ${customerId}::uuid
     LIMIT 1
-  `) as Row[];
+  `) as CustomerRow[];
 
   const r = rows[0];
   if (!r) return null;
@@ -76,18 +83,64 @@ async function loadCustomer(demoId: string | null): Promise<Customer | null> {
   };
 }
 
-// TEMPORARY: there is no login yet, so we pick a customer.
-// - If DEMO_CUSTOMER_ID is set in .env.local (a customers.id), that customer is used.
-// - Otherwise the first customer (oldest registration date, then by name).
-// When login exists, read the logged-in user OUTSIDE loadCustomer and pass the id as an argument.
-export const getCurrentCustomer = cache(
-  async (): Promise<{ customer: Customer | null; error: string | null }> => {
-    try {
-      const customer = await loadCustomer(process.env.DEMO_CUSTOMER_ID ?? null);
-      return { customer, error: null };
-    } catch (e) {
-      console.error("getCurrentCustomer failed:", e);
-      return { customer: null, error: e instanceof Error ? e.message : "Unknown database error" };
+export const getCurrentCustomer = async (): Promise<{
+  customer: Customer | null;
+  error: string | null;
+}> => {
+  try {
+    const session = await auth.api.getSession({
+      headers: await headers(),
+    });
+
+    if (!session?.user?.id) {
+      return {
+        customer: null,
+        error: "No active session found.",
+      };
     }
-  },
-);
+
+    const sql = getSql();
+
+    const rows = (await sql`
+      SELECT customer_id, role, account_status
+      FROM users
+      WHERE id = ${session.user.id}::uuid
+      LIMIT 1
+    `) as UserRow[];
+
+    const user = rows[0];
+
+    if (
+      !user ||
+      user.role !== "CUSTOMER" ||
+      user.account_status !== "ACTIVE" ||
+      !user.customer_id
+    ) {
+      return {
+        customer: null,
+        error: "Customer account is not available.",
+      };
+    }
+
+    const customer = await loadCustomer(user.customer_id);
+
+    if (!customer || customer.customerStatus !== "ACTIVE") {
+      return {
+        customer: null,
+        error: "Customer account is not active.",
+      };
+    }
+
+    return {
+      customer,
+      error: null,
+    };
+  } catch (e) {
+    console.error("getCurrentCustomer failed:", e);
+
+    return {
+      customer: null,
+      error: e instanceof Error ? e.message : "Unknown database error",
+    };
+  }
+};

@@ -22,6 +22,13 @@
       "when": 1795988364940,
       "tag": "0002_auth-users-uuid",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796600721612,
+      "tag": "0003_uneven_abomination",
+      "breakpoints": true
     }
   ]
 }

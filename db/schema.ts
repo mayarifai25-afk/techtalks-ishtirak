@@ -1,3 +1,4 @@
+
 import { relations, sql } from "drizzle-orm";
 import {
   boolean,
@@ -55,6 +56,36 @@ export const users = pgTable(
   ],
 );
 
+// Notifications table
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+
+    type: text("type").notNull(),
+
+    titleEn: text("title_en").notNull(),
+    titleAr: text("title_ar").notNull(),
+
+    messageEn: text("message_en").notNull(),
+    messageAr: text("message_ar").notNull(),
+
+    readAt: timestamp("read_at"),
+
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("notifications_user_created_idx").on(
+      table.userId,
+      table.createdAt
+    ),
+  ],
+);
+
 export const session = pgTable(
   "session",
   {
@@ -107,9 +138,11 @@ export const verification = pgTable(
   (table) => [index("verification_identifier_idx").on(table.identifier)],
 );
 
+// Relations
 export const usersRelations = relations(users, ({ many }) => ({
   sessions: many(session),
   accounts: many(account),
+  notifications: many(notifications),
 }));
 
 export const sessionRelations = relations(session, ({ one }) => ({
@@ -125,3 +158,13 @@ export const accountRelations = relations(account, ({ one }) => ({
     references: [users.id],
   }),
 }));
+
+export const notificationsRelations = relations(
+  notifications,
+  ({ one }) => ({
+    user: one(users, {
+      fields: [notifications.userId],
+      references: [users.id],
+    }),
+  })
+);

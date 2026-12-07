@@ -1,9 +1,9 @@
 "use client";
 
-// components/customer/ProfileForm.tsx
 import { useActionState, useEffect, useState } from "react";
 import { Pencil, X } from "lucide-react";
 import { updateProfile, type FormState } from "@/app/customer/profile/actions";
+import { useLanguage } from "@/app/providers";
 
 type Props = {
   id: string;
@@ -16,7 +16,13 @@ type Props = {
 
 const initial: FormState = { ok: false, message: "" };
 
-function View({ label, value }: { label: string; value: string | null }) {
+function View({
+  label,
+  value,
+}: {
+  label: string;
+  value: string | null;
+}) {
   return (
     <div className="cx-field">
       <dt>{label}</dt>
@@ -41,66 +47,136 @@ function Input({
   return (
     <label className="cx-field">
       <dt>{label}</dt>
-      <input className="cx-input" name={name} type={type} defaultValue={defaultValue} required={required} />
+      <input
+        className="cx-input"
+        name={name}
+        type={type}
+        defaultValue={defaultValue}
+        required={required}
+      />
     </label>
   );
 }
 
-export default function ProfileForm({ id, fullName, phone, email, address, area }: Props) {
+export default function ProfileForm({
+  id,
+  fullName,
+  phone,
+  email,
+  address,
+  area,
+}: Props) {
+  const { locale } = useLanguage();
+  const isArabic = locale === "ar";
+
   const [editing, setEditing] = useState(false);
   const [state, action, pending] = useActionState(updateProfile, initial);
 
-  // close the form after a successful save
   useEffect(() => {
     if (state.ok) setEditing(false);
   }, [state]);
 
+  const labels = {
+    personalInfo: isArabic ? "المعلومات الشخصية" : "Personal information",
+    cancel: isArabic ? "إلغاء" : "Cancel",
+    edit: isArabic ? "تعديل الملف الشخصي" : "Edit profile",
+    fullName: isArabic ? "الاسم الكامل" : "FULL NAME",
+    phone: isArabic ? "رقم الهاتف" : "PHONE",
+    email: isArabic ? "البريد الإلكتروني" : "EMAIL",
+    customerId: isArabic ? "رقم المشترك" : "CUSTOMER ID",
+    address: isArabic ? "العنوان" : "ADDRESS",
+    area: isArabic ? "المنطقة" : "AREA",
+    saving: isArabic ? "جارٍ الحفظ..." : "Saving...",
+    save: isArabic ? "حفظ التغييرات" : "Save changes",
+  };
+
   return (
     <div className="cx-card">
       <div className="cx-card-top">
-        <h2>Personal information</h2>
-        <button type="button" className="cx-btn ghost" onClick={() => setEditing((v) => !v)}>
+        <h2>{labels.personalInfo}</h2>
+
+        <button
+          type="button"
+          className="cx-btn ghost"
+          onClick={() => setEditing((value) => !value)}
+        >
           {editing ? <X size={14} /> : <Pencil size={14} />}
-          {editing ? "Cancel" : "Edit profile"}
+          {editing ? labels.cancel : labels.edit}
         </button>
       </div>
 
-      {state.message && <p className={`cx-msg ${state.ok ? "ok" : "bad"}`}>{state.message}</p>}
+      {state.message && (
+        <p className={`cx-msg ${state.ok ? "ok" : "bad"}`}>
+          {state.message}
+        </p>
+      )}
 
       {editing ? (
         <form action={action}>
           <div className="cx-fields">
-            <Input label="FULL NAME" name="fullName" defaultValue={fullName} required />
-            <Input label="PHONE" name="phone" defaultValue={phone} required />
-            <Input label="EMAIL" name="email" type="email" defaultValue={email ?? ""} required />
-            <View label="CUSTOMER ID" value={id.slice(0, 8).toUpperCase()} />
+            <Input
+              label={labels.fullName}
+              name="fullName"
+              defaultValue={fullName}
+              required
+            />
+            <Input
+              label={labels.phone}
+              name="phone"
+              defaultValue={phone}
+              required
+            />
+            <Input
+              label={labels.email}
+              name="email"
+              type="email"
+              defaultValue={email ?? ""}
+              required
+            />
+            <View
+              label={labels.customerId}
+              value={id.slice(0, 8).toUpperCase()}
+            />
           </div>
 
-          <h2>Address</h2>
+          <h2>{labels.address}</h2>
+
           <div className="cx-fields">
-            <Input label="ADDRESS" name="address" defaultValue={address ?? ""} />
-            <Input label="AREA" name="area" defaultValue={area ?? ""} />
+            <Input
+              label={labels.address}
+              name="address"
+              defaultValue={address ?? ""}
+            />
+            <Input
+              label={labels.area}
+              name="area"
+              defaultValue={area ?? ""}
+            />
           </div>
 
           <div className="cx-actions">
             <button type="submit" className="cx-btn" disabled={pending}>
-              {pending ? "Saving..." : "Save changes"}
+              {pending ? labels.saving : labels.save}
             </button>
           </div>
         </form>
       ) : (
         <>
           <dl className="cx-fields">
-            <View label="FULL NAME" value={fullName} />
-            <View label="PHONE" value={phone} />
-            <View label="EMAIL" value={email} />
-            <View label="CUSTOMER ID" value={id.slice(0, 8).toUpperCase()} />
+            <View label={labels.fullName} value={fullName} />
+            <View label={labels.phone} value={phone} />
+            <View label={labels.email} value={email} />
+            <View
+              label={labels.customerId}
+              value={id.slice(0, 8).toUpperCase()}
+            />
           </dl>
 
-          <h2>Address</h2>
+          <h2>{labels.address}</h2>
+
           <dl className="cx-fields">
-            <View label="ADDRESS" value={address} />
-            <View label="AREA" value={area} />
+            <View label={labels.address} value={address} />
+            <View label={labels.area} value={area} />
           </dl>
         </>
       )}
