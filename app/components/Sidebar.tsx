@@ -10,12 +10,14 @@ import {
   LogOut,
   Menu,
   X,
-  Gauge
+  Gauge,
+  Wallet,
 } from "lucide-react";
 
 const menuItems = [
   { label: "Dashboard", href: "/worker", icon: LayoutGrid },
   { label: "Meter Readings", href: "/worker/meter-readings", icon: Gauge },
+    { label: "Collections", href: "/worker/collections", icon: Wallet },
   { label: "Profile", href: "/profile", icon: User },
   { label: "New Customers", href: "/customers", icon: Users },
 ];

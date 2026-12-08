@@ -22,6 +22,20 @@
       "when": 1795988364940,
       "tag": "0002_auth-users-uuid",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796583901898,
+      "tag": "0003_furry_thunderbolts",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796588029215,
+      "tag": "0004_nostalgic_speedball",
+      "breakpoints": true
     }
   ]
 }

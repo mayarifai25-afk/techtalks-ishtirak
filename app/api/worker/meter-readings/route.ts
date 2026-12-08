@@ -1,26 +1,33 @@
-// Path: app/api/worker/meter-readings/route.ts
-// Photo is required. Suspicious readings are saved as FLAGGED for review.
 import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
-import { desc, eq, sql } from "drizzle-orm";
+import { desc, eq, sql, inArray, and, ne } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { db } from "@/Lib-temp/db";
-import { customers, meters, meterReadings } from "@/drizzle/schema";
+
+import {
+  customers,
+  meters,
+  meterReadings,
+  subscriptions,
+  tariffs,
+  bills,
+} from "@/drizzle/schema";
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
-// Keep in sync with LARGE_JUMP_MIN in MeterReadingsClient.tsx
 const LARGE_JUMP_MIN = 3000;
 const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png"]);
 
 function isWorker(session: { user: { role?: unknown } } | null) {
   return (
-    !!session && String(session.user.role ?? "").toUpperCase() === "WORKER"
+    !!session &&
+    String(session.user.role ?? "").trim().toUpperCase() === "WORKER"
   );
 }
 
 export async function GET() {
   try {
     const session = await auth.api.getSession({ headers: await headers() });
+
     if (!isWorker(session)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -84,19 +91,22 @@ export async function GET() {
 
     for (const m of allMeters) {
       const latest = latestByMeter.get(m.id);
+
       const prev = latest
         ? latest.readingValue
         : m.baselineReading !== null
-        ? Number(m.baselineReading)
-        : 0;
+          ? Number(m.baselineReading)
+          : 0;
 
       const list = metersByCustomer.get(m.customerId) ?? [];
+
       list.push({
         id: m.id,
         meterNumber: m.meterNumber,
         meterStatus: m.meterStatus,
         previousReading: prev,
       });
+
       metersByCustomer.set(m.customerId, list);
     }
 
@@ -117,7 +127,10 @@ export async function GET() {
 
     const recentReadings = readingsDesc.slice(0, 8).map((r) => {
       const meter = meterMap.get(r.meterId);
-      const customer = meter ? customerMap.get(meter.customerId) : undefined;
+      const customer = meter
+        ? customerMap.get(meter.customerId)
+        : undefined;
+
       return {
         id: r.id,
         customerName: customer?.fullName ?? "Customer",
@@ -132,7 +145,8 @@ export async function GET() {
       stats: {
         totalCustomers: allCustomers.length,
         pendingReadings,
-        completedReadings: (counts?.accepted ?? 0) + (counts?.approved ?? 0),
+        completedReadings:
+          (counts?.accepted ?? 0) + (counts?.approved ?? 0),
         readingsToVerify: counts?.flagged ?? 0,
       },
       customers: allCustomers.map((c) => ({
@@ -143,6 +157,7 @@ export async function GET() {
     });
   } catch (err) {
     console.error("GET /api/worker/meter-readings error:", err);
+
     return NextResponse.json(
       { error: "Failed to load meter readings" },
       { status: 500 }
@@ -153,14 +168,17 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     const session = await auth.api.getSession({ headers: await headers() });
+
     if (!session || !isWorker(session)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const formData = await req.formData();
+
     const meterId = String(formData.get("meterId") ?? "").trim();
     const rawValue = String(formData.get("readingValue") ?? "").trim();
     const readingValue = Number(rawValue);
+
     const readingDate =
       String(formData.get("readingDate") ?? "").trim() ||
       new Date().toISOString().slice(0, 10);
@@ -168,26 +186,37 @@ export async function POST(req: NextRequest) {
     const photo = formData.get("photo");
 
     if (!meterId) {
-      return NextResponse.json({ error: "Meter is required" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Meter is required" },
+        { status: 400 }
+      );
     }
-    if (rawValue === "" || Number.isNaN(readingValue) || readingValue < 0) {
+
+    if (
+      rawValue === "" ||
+      !Number.isFinite(readingValue) ||
+      readingValue < 0
+    ) {
       return NextResponse.json(
         { error: "Reading must be 0 or greater" },
         { status: 400 }
       );
     }
+
     if (!(photo instanceof File) || photo.size === 0) {
       return NextResponse.json(
         { error: "Meter photo (JPG or PNG) is required" },
         { status: 400 }
       );
     }
+
     if (!ALLOWED_MIME_TYPES.has(photo.type)) {
       return NextResponse.json(
         { error: "Only JPG and PNG images are supported" },
         { status: 400 }
       );
     }
+
     if (photo.size > MAX_PHOTO_BYTES) {
       return NextResponse.json(
         { error: "Photo must be 5 MB or smaller" },
@@ -205,11 +234,16 @@ export async function POST(req: NextRequest) {
       .limit(1);
 
     if (!meter) {
-      return NextResponse.json({ error: "Meter not found" }, { status: 404 });
+      return NextResponse.json(
+        { error: "Meter not found" },
+        { status: 404 }
+      );
     }
 
     const [prevReadingRow] = await db
-      .select({ readingValue: meterReadings.readingValue })
+      .select({
+        readingValue: meterReadings.readingValue,
+      })
       .from(meterReadings)
       .where(eq(meterReadings.meterId, meterId))
       .orderBy(desc(meterReadings.createdAt))
@@ -218,11 +252,11 @@ export async function POST(req: NextRequest) {
     const prevReading = prevReadingRow
       ? Number(prevReadingRow.readingValue)
       : meter.baselineReading !== null
-      ? Number(meter.baselineReading)
-      : 0;
+        ? Number(meter.baselineReading)
+        : 0;
 
-    // Suspicious readings are saved but flagged so a supervisor reviews them
     let flagReason: string | null = null;
+
     if (readingValue < prevReading) {
       flagReason = "lower_than_previous";
     } else if (prevReading > 0 && readingValue === prevReading) {
@@ -256,9 +290,159 @@ export async function POST(req: NextRequest) {
         status: meterReadings.status,
       });
 
-    return NextResponse.json({ reading: created, flagReason }, { status: 201 });
+    console.log("METER READING SAVED:", {
+      readingId: created.id,
+      meterId,
+      status: created.status,
+      flagReason,
+    });
+
+    // لا ننشئ فاتورة إلا للقراءة المقبولة أو المعتمدة.
+    if (
+      created.status === "ACCEPTED" ||
+      created.status === "APPROVED"
+    ) {
+      try {
+        const [subscription] = await db
+          .select({
+            id: subscriptions.id,
+            tariffId: subscriptions.tariffId,
+          })
+          .from(subscriptions)
+          .where(eq(subscriptions.meterId, meterId))
+          .limit(1);
+
+        if (!subscription) {
+          console.error("BILL NOT CREATED: No subscription for meter:", meterId);
+        } else {
+          const [tariff] = await db
+            .select({
+              pricePerKwh: tariffs.pricePerKwh,
+              fixedFee: tariffs.fixedFee,
+            })
+            .from(tariffs)
+            .where(eq(tariffs.id, subscription.tariffId))
+            .limit(1);
+
+          if (!tariff) {
+            console.error(
+              "BILL NOT CREATED: No tariff for subscription:",
+              subscription.id
+            );
+          } else {
+            const [previousAcceptedReading] = await db
+              .select({
+                id: meterReadings.id,
+                readingValue: meterReadings.readingValue,
+              })
+              .from(meterReadings)
+              .where(
+                and(
+                  eq(meterReadings.meterId, meterId),
+                  ne(meterReadings.id, created.id),
+                  inArray(meterReadings.status, ["ACCEPTED", "APPROVED"])
+                )
+              )
+              .orderBy(desc(meterReadings.createdAt))
+              .limit(1);
+
+            const previousValue = previousAcceptedReading
+              ? Number(previousAcceptedReading.readingValue)
+              : meter.baselineReading !== null
+                ? Number(meter.baselineReading)
+                : 0;
+
+            const consumption = Math.max(
+              Number(created.readingValue) - previousValue,
+              0
+            );
+
+            const pricePerKwh = Number(tariff.pricePerKwh);
+            const fixedFee = Number(tariff.fixedFee);
+            const amount = consumption * pricePerKwh + fixedFee;
+
+            const period = new Date(`${readingDate}T00:00:00`);
+
+            if (Number.isNaN(period.getTime())) {
+              throw new Error(`Invalid reading date: ${readingDate}`);
+            }
+
+            const billingPeriod = [
+              period.getFullYear(),
+              String(period.getMonth() + 1).padStart(2, "0"),
+              "01",
+            ].join("-");
+
+            const due = new Date(period);
+            due.setDate(due.getDate() + 15);
+
+            const dueDate = [
+              due.getFullYear(),
+              String(due.getMonth() + 1).padStart(2, "0"),
+              String(due.getDate()).padStart(2, "0"),
+            ].join("-");
+
+            console.log("BILL CREATION DEBUG:", {
+              meterId,
+              readingId: created.id,
+              readingStatus: created.status,
+              subscriptionId: subscription.id,
+              tariffId: subscription.tariffId,
+              previousReading: previousValue,
+              consumption,
+              amount,
+              billingPeriod,
+            });
+
+            const insertedBills = await db
+              .insert(bills)
+              .values({
+                subscriptionId: subscription.id,
+                currentReadingId: created.id,
+                previousReadingId: previousAcceptedReading?.id ?? null,
+                billingPeriod,
+                consumptionKwh: consumption.toFixed(2),
+                amount: amount.toFixed(2),
+                issueDate: readingDate,
+                dueDate,
+                pricePerKwhSnapshot: pricePerKwh.toFixed(2),
+                fixedFeeSnapshot: fixedFee.toFixed(2),
+                billStatus: "UNPAID",
+              })
+              .onConflictDoNothing()
+              .returning({ id: bills.id });
+
+            if (insertedBills.length > 0) {
+              console.log("BILL INSERT RESULT: CREATED", insertedBills);
+            } else {
+              console.warn(
+                "BILL INSERT RESULT: NO ROW CREATED. Possible duplicate subscription/month conflict.",
+                {
+                  subscriptionId: subscription.id,
+                  billingPeriod,
+                  readingId: created.id,
+                }
+              );
+            }
+          }
+        }
+      } catch (billingError) {
+        console.error("Bill creation error:", billingError);
+      }
+    } else {
+      console.log("BILL SKIPPED: Reading is FLAGGED and requires review.", {
+        readingId: created.id,
+        flagReason,
+      });
+    }
+
+    return NextResponse.json(
+      { reading: created, flagReason },
+      { status: 201 }
+    );
   } catch (err) {
     console.error("POST /api/worker/meter-readings error:", err);
+
     return NextResponse.json(
       { error: "Failed to save meter reading" },
       { status: 500 }
