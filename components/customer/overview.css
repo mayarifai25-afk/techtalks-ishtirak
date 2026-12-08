@@ -1,0 +1,131 @@
+/* Overview page. Prefixed with ov- so it never clashes with insights.css */
+.ov { display: grid; gap: 14px; margin-top: 16px; color: #0a1a3f; }
+
+.ov-label { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #6b7794; }
+.ov-muted { font-size: 12px; color: #6b7794; }
+
+/* Top row: both cards share the same height and padding */
+.ov-top { display: grid; gap: 14px; grid-template-columns: 1.1fr 1fr; align-items: stretch; }
+
+.ov-hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px;
+  border-radius: 18px;
+  color: #fff;
+  background:
+    radial-gradient(120% 140% at 100% 0%, #2a5bd7 0%, rgba(42,91,215,0) 60%),
+    linear-gradient(135deg, #0a1a3f 0%, #1c3f94 100%);
+  box-shadow: 0 18px 34px -26px rgba(10,26,63,.7);
+}
+.ov-hero::after {
+  content: "";
+  position: absolute;
+  right: -50px;
+  bottom: -70px;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.07);
+  pointer-events: none;
+}
+.ov-hero-label { font-size: 12px; font-weight: 600; color: #cfdaf5; }
+.ov-hero-amount { margin: 6px 0 2px; font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; color: #fff; font-variant-numeric: tabular-nums; }
+.ov-hero-sub { font-size: 12px; color: #cfdaf5; }
+.ov-hero-foot { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 14px; }
+.ov-chip { padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.ov-chip.clear { background: rgba(134,239,172,.18); color: #bbf7d0; }
+.ov-chip.due { background: rgba(253,230,138,.2); color: #fde68a; }
+.ov-hero-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: #fff;
+  color: #0a1a3f;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform .2s;
+}
+.ov-hero-link svg { width: 14px; height: 14px; }
+.ov-hero-link:hover { transform: translateX(3px); }
+
+/* White panels */
+.ov-panel {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid #e6eaf3;
+  border-radius: 18px;
+  padding: 18px 20px;
+  box-shadow: 0 1px 2px rgba(10,26,63,.04), 0 12px 28px -24px rgba(10,26,63,.35);
+}
+.ov-usage-value { margin: 6px 0 2px; font-size: 22px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+
+/* Mini chart: bars start at the left and grow to fill the free space */
+.ov-spark { display: flex; align-items: flex-end; justify-content: flex-start; gap: 10px; flex: 1; min-height: 64px; margin-top: 12px; }
+.ov-spark-col { flex: 0 1 56px; height: 100%; min-height: 64px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; font-size: 10px; color: #6b7794; }
+.ov-spark-col i {
+  display: block;
+  width: 100%;
+  max-width: 28px;
+  border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(180deg, #3b6be0, #1f5fdc);
+  transition: background .2s;
+}
+.ov-spark-col:hover i { background: linear-gradient(180deg, #5b8af0, #2a5bd7); }
+.ov-spark-col span { height: 12px; line-height: 12px; }
+
+/* Stat row */
+.ov-stats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.ov-stat {
+  --c: #1f5fdc;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid #e6eaf3;
+  border-left: 4px solid var(--c);
+  transition: transform .2s, box-shadow .2s;
+}
+.ov-stat:hover { transform: translateY(-2px); box-shadow: 0 12px 24px -20px rgba(10,26,63,.4); }
+.ov-stat.amber { --c: #f59e0b; }
+.ov-stat.sky { --c: #0b86c9; }
+.ov-stat.green { --c: #16a34a; }
+.ov-stat.blue { --c: #1f5fdc; }
+.ov-stat strong { font-size: 18px; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
+
+/* Lists */
+.ov-lists { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: start; }
+.ov-list-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.ov-list-head h2 { margin: 0; font-size: 15px; font-weight: 800; }
+.ov-more { font-size: 12px; font-weight: 700; color: #1c3f94; text-decoration: none; }
+.ov-more:hover { text-decoration: underline; }
+.ov-empty { padding: 12px 0; color: #6b7794; font-size: 13px; }
+
+.ov-row { display: flex; align-items: center; gap: 10px; padding: 9px 6px; border-top: 1px solid #eef0f6; border-radius: 8px; transition: background .2s; }
+.ov-row:first-of-type { border-top: 0; }
+.ov-row:hover { background: #f5f7fc; }
+.ov-row-ico { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 8px; background: #eaf2ff; color: #1f5fdc; }
+.ov-row-ico svg { width: 14px; height: 14px; }
+.ov-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ov-row-main b { font-size: 13px; }
+.ov-row-main small, .ov-row-end small { font-size: 11px; color: #6b7794; }
+.ov-row-end { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font-size: 13px; }
+
+.ov-pill { padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; }
+.ov-pill.ok { background: #e3f5ea; color: #17663a; }
+.ov-pill.warn { background: #fff1dc; color: #a15c07; }
+
+@media (max-width: 860px) {
+  .ov-top { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .ov-panel, .ov-hero { padding: 14px; }
+}
