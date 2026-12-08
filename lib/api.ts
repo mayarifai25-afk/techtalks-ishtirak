@@ -54,3 +54,11 @@ export async function readJson(req: Request): Promise<unknown> {
     throw new ApiError(400, "INVALID_JSON", "Request body must be valid JSON.");
   }
 }
+
+export async function readFormData(req: Request): Promise<FormData> {
+  try {
+    return await req.formData();
+  } catch {
+    throw new ApiError(400, "INVALID_FORM_DATA", "Request body must be valid form data.");
+  }
+}
