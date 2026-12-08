@@ -5,6 +5,7 @@ import { AdminShell } from "@/components/AdminShell";
 import type { Lang } from "@/i18n/dict";
 import { I18nProvider } from "@/i18n/provider";
 import "./admin.css";
+import "./admin-extra.css";
 
 export const instant = false;
 

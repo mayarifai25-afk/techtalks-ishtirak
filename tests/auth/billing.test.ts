@@ -1,0 +1,11 @@
+import test from "node:test"; import assert from "node:assert/strict";
+import { computeBillAmount, computeConsumption, billingPeriod, dueDate } from "../../lib/billing.ts";
+test("T-03a 180 kWh @0.30 + 5.00 = 59.00", () => assert.equal(computeBillAmount("180.00","0.3000","5.00"), "59.00"));
+test("T-03b 50 kWh @0.30 + 5.00 = 20.00", () => assert.equal(computeBillAmount("50.00","0.3000","5.00"), "20.00"));
+test("T-04 50 kWh @0.40 + 5.00 = 25.00", () => assert.equal(computeBillAmount("50.00","0.4000","5.00"), "25.00"));
+test("no float error", () => assert.equal(computeBillAmount("0.10","0.2000","0.00"), "0.02"));
+test("half-up rounding", () => assert.equal(computeBillAmount("1.00","0.0050","0.00"), "0.01"));
+test("zero consumption = fixed fee", () => assert.equal(computeBillAmount("0.00","0.3000","5.00"), "5.00"));
+test("consumption", () => { assert.equal(computeConsumption("1430.00","1250.00"), "180.00"); assert.equal(computeConsumption("1200.00","1250.00"), "-50.00"); });
+test("period + due date", () => { assert.equal(billingPeriod("2026-12-01"), "2026-12"); assert.equal(dueDate("2026-12-25"), "2027-01-04"); });
+test("rejects bad decimals", () => assert.throws(() => computeBillAmount("abc","0.3000","5.00")));
