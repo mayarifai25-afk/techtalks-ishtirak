@@ -200,6 +200,7 @@
 
 /* =========================
    MAIN GRID & CARDS
+   (table on top, payment card below)
    ========================= */
 
 .collections-grid {
@@ -213,6 +214,8 @@
 .bills-card,
 .payment-card {
   min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
   padding: 18px 20px;
   background: #ffffff;
   border: 1px solid #e4ecf4;
@@ -670,6 +673,7 @@
     flex-direction: column;
   }
 }
+
 /* =========================
    LUCIDE ICONS
    ========================= */
