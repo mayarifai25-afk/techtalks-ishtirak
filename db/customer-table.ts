@@ -8,10 +8,15 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+// Must match the real `customers` table in the database exactly:
+// id, full_name, phone, address, area, registration_date, customer_status
 export const customerStatusEnum = pgEnum("customer_status", [
   "ACTIVE",
   "DEACTIVATED",
 ]);
+
+// Same enum under the name used on main, so both branches' imports work.
+export const customerStatus = customerStatusEnum;
 
 export const customers = pgTable(
   "customers",

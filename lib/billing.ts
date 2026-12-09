@@ -655,3 +655,6 @@ export async function generateBillForApprovedReadingById(readingId: string) {
     throw error;
   }
 }
+
+// Exact money math from main, kept in its own file.
+export { computeBillAmount, computeConsumption, billingPeriod, dueDate } from "./billing-money";
