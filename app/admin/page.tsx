@@ -1,5 +1,5 @@
-import { OverviewView } from "@/components/OverviewView";
+import { OverviewLiveView } from "@/components/admin/OverviewLiveView";
 
 export default function AdminOverviewPage() {
-  return <OverviewView />;
+  return <OverviewLiveView />;
 }
