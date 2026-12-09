@@ -4,7 +4,8 @@
   width: 100%;
   max-width: 1000px;
   margin: 0 auto;
-  padding: 6px 0 22px;
+  padding: 24px 32px 22px; /* masafe 7awl l content (mitl Collections) */
+  box-sizing: border-box;
   color: #172554;
 }
 
@@ -345,6 +346,10 @@
 }
 
 @media (max-width: 768px) {
+  .profile-page {
+    padding: 16px 16px 22px;
+  }
+
   .profile-header {
     min-height: 116px;
     padding: 16px 16px 26px;
