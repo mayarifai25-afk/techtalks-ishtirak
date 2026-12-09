@@ -1,5 +1,5 @@
 import test from "node:test"; import assert from "node:assert/strict";
-import { computeBillAmount, computeConsumption, billingPeriod, dueDate } from "../../lib/billing.ts";
+import { computeBillAmount, computeConsumption, billingPeriod, dueDate } from "../../lib/billing-money.ts";
 test("T-03a 180 kWh @0.30 + 5.00 = 59.00", () => assert.equal(computeBillAmount("180.00","0.3000","5.00"), "59.00"));
 test("T-03b 50 kWh @0.30 + 5.00 = 20.00", () => assert.equal(computeBillAmount("50.00","0.3000","5.00"), "20.00"));
 test("T-04 50 kWh @0.40 + 5.00 = 25.00", () => assert.equal(computeBillAmount("50.00","0.4000","5.00"), "25.00"));

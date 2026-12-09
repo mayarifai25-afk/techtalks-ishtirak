@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  MAX_READING_PHOTO_BYTES,
+  METER_READING_STATUSES,
+  READING_PHOTO_MIME_TYPES,
+} from "./reading-domain.ts";
 import { normalizeCustomerIdentifier } from "./customer-identifier.ts";
 
 /* ------------------------------------------------------------------ */
@@ -156,6 +161,149 @@ export const workerListQuery = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(10),
 });
+
+const readingDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "INVALID_DATE")
+  .refine((value) => {
+    const parsed = new Date(`${value}T00:00:00.000Z`);
+    return (
+      !Number.isNaN(parsed.getTime()) &&
+      parsed.toISOString().slice(0, 10) === value
+    );
+  }, "INVALID_DATE");
+
+const readingValueSchema = z
+  .string()
+  .trim()
+  .regex(/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/, "INVALID_READING")
+  .transform((value) => {
+    const [whole, fraction = ""] = value.split(".");
+    return `${whole}.${fraction.padEnd(2, "0")}`;
+  });
+
+export const meterCreateSchema = z
+  .object({
+    customerId: uuidSchema,
+    meterNumber: z.string().trim().min(1, "REQUIRED"),
+  })
+  .strict();
+
+export const readingPhotoSchema = z
+  .object({
+    photo: z
+      .custom<File>(
+        (value) => typeof File !== "undefined" && value instanceof File,
+        "INVALID_PHOTO",
+      )
+      .superRefine((file, context) => {
+        if (typeof File === "undefined" || !(file instanceof File)) return;
+        if (file.size === 0) {
+          context.addIssue({ code: "custom", message: "INVALID_PHOTO" });
+        } else if (file.size > MAX_READING_PHOTO_BYTES) {
+          context.addIssue({ code: "custom", message: "PHOTO_TOO_LARGE" });
+        }
+        if (
+          !READING_PHOTO_MIME_TYPES.includes(
+            file.type as (typeof READING_PHOTO_MIME_TYPES)[number],
+          )
+        ) {
+          context.addIssue({ code: "custom", message: "INVALID_PHOTO_TYPE" });
+        }
+      }),
+  })
+  .strict();
+
+export const readingCreateSchema = z
+  .object({
+    meterId: uuidSchema,
+    readingDate: readingDateSchema,
+    readingValue: readingValueSchema,
+  })
+  .strict();
+
+export const readingListQuery = z.object({
+  search: z.string().trim().max(100).optional(),
+  status: z
+    .enum(METER_READING_STATUSES)
+    .optional(),
+  submittedBy: z.enum(["ADMIN", "WORKER"]).optional(),
+  sortBy: z
+    .enum(["date", "customer", "meter", "value", "status", "submitter"])
+    .default("date"),
+  sortOrder: z.enum(["asc", "desc"]).default("desc"),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(10),
+});
+
+export const readingReviewSchema = z
+  .object({
+    decision: z.enum(["APPROVE", "REJECT"]),
+  })
+  .strict();
+
+const moneyAmountSchema = z
+  .string()
+  .trim()
+  .regex(/^(?:0|[1-9]\d{0,7})(?:\.\d{1,2})?$/, "INVALID_AMOUNT")
+  .transform((value) => {
+    const [whole, fraction = ""] = value.split(".");
+    return `${whole}.${fraction.padEnd(2, "0")}`;
+  })
+  .refine((value) => value !== "0.00", "INVALID_AMOUNT");
+
+export const billingListQuery = z.object({
+  search: z.string().trim().max(100).optional(),
+  customerId: uuidSchema.optional(),
+  billingPeriod: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "INVALID_PERIOD")
+    .optional(),
+  status: z.enum(["UNPAID", "PAID"]).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(10),
+});
+
+export const unpaidBillOptionsQuery = z.object({
+  search: z.string().trim().max(100).optional(),
+});
+
+export const billGenerationSchema = z
+  .object({
+    readingId: uuidSchema,
+  })
+  .strict();
+
+export const cashPaymentSchema = z
+  .object({
+    amountPaid: moneyAmountSchema,
+  })
+  .strict();
+
+export const paymentListQuery = z.object({
+  search: z.string().trim().max(100).optional(),
+  workerId: uuidSchema.optional(),
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "INVALID_DATE")
+    .refine((value) => {
+      const parsed = new Date(`${value}T00:00:00.000Z`);
+      return (
+        !Number.isNaN(parsed.getTime()) &&
+        parsed.toISOString().slice(0, 10) === value
+      );
+    }, "INVALID_DATE")
+    .optional(),
+  status: z.enum(["ACTIVE", "VOIDED"]).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(10),
+});
+
+export const paymentVoidSchema = z
+  .object({
+    reason: z.string().trim().min(1, "REQUIRED").max(500, "TOO_LONG"),
+  })
+  .strict();
 
 export const profileUpdateSchema = z.object({
   fullName: z.string().trim().min(2, "REQUIRED").max(100, "TOO_LONG").optional(),
