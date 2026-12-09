@@ -967,8 +967,8 @@ function toAuthUser(user: typeof users.$inferSelect) {
       ? null
       : normalizeLebanesePhoneNumber(user.phone) ?? user.phone,
     phoneNumberVerified: user.phoneVerified,
-    role: user.role,
-  };
+role: mapUserRole(user.role) === "customer" ? "customer" : user.role,
+};
 }
 
 function normalizedPhoneCondition(phone: string) {
