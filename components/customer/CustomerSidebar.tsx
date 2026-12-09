@@ -9,9 +9,10 @@ const WHATSAPP = "https://wa.me/96181259629?text=" + encodeURIComponent("Hello, 
 
 const items = [
   { href: "/customer", label: "Overview", icon: LayoutGrid, soon: false },
+    { href: "/customer/bills", label: "Bills & Payments", icon: Receipt, soon: false },
+{ href: "/customer/consumption", label: "Consumption", icon: ChartLine, soon: false },
   { href: "/customer/profile", label: "My Profile", icon: User, soon: false },
-  { href: "/customer/consumption", label: "Consumption", icon: ChartLine, soon: true },
-  { href: "/customer/bills", label: "Bills & Payments", icon: Receipt, soon: true },
+  
 ];
 
 export default function CustomerSidebar() {
