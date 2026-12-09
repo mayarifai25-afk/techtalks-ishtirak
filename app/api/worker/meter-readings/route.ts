@@ -239,7 +239,25 @@ export async function POST(req: NextRequest) {
         { status: 404 }
       );
     }
+const monthStart = `${readingDate.slice(0, 7)}-01`;
+const [existingBill] = await db
+  .select({ id: bills.id })
+  .from(bills)
+  .innerJoin(subscriptions, eq(bills.subscriptionId, subscriptions.id))
+  .where(
+    and(
+      eq(subscriptions.meterId, meterId),
+      eq(bills.billingPeriod, monthStart)
+    )
+  )
+  .limit(1);
 
+if (existingBill) {
+  return NextResponse.json(
+    { error: "This meter already has a bill for this month." },
+    { status: 409 }
+  );
+}
     const [prevReadingRow] = await db
       .select({
         readingValue: meterReadings.readingValue,
