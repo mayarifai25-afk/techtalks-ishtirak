@@ -1,0 +1,210 @@
+/* ====================== customer dark mode ======================
+   app/customer/dark.css */
+
+html[data-cx-theme="dark"] { color-scheme: dark; }
+
+html[data-cx-theme="dark"] .cx-app {
+  --ink: #e8eefc;
+  --muted: #94a6c6;
+  --line: #233657;
+  --blue: #6ea0ff;
+  --bg: #0c1628;
+  --card: #14233f;
+  --soft: #192b4b;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+/* ---------- cards and panels ---------- */
+html[data-cx-theme="dark"] .cx-app :is(.cx-card, .cx-stat, .cx-modal-card, .cx-dialog, .cx-bill-card, .cx-bill-history-card, .ov-panel, .ov-stat, .ins-card:not(.main)) {
+  background: var(--card);
+  border-color: var(--line);
+  color: var(--ink);
+}
+html[data-cx-theme="dark"] .cx-app .ov-stat { border-left-color: var(--c); }
+
+html[data-cx-theme="dark"] .cx-app :is(.cx-field, .cx-reading-mini, .cx-calc-box, .cx-calc-highlight, .cx-pre, .cx-year-tag, .cx-photo-box, .cx-bill-tile, .cx-bill-inv-ico, .cx-inv-badge-ico, .ov-row-ico) {
+  background: var(--soft);
+  border-color: var(--line);
+}
+
+/* ---------- text that was dark blue ---------- */
+html[data-cx-theme="dark"] .cx-app :is(.ov, .ins, .cx-bill-page, .cx-bill-card-title, .cx-bill-balance, .cx-bill-history-title, .cx-bill-banner-title, .cx-bill-method, .cx-bill-inv, .cx-bill-usd, .cx-bill-tile strong, .ov-row-main b, .ov-row-end b) {
+  color: var(--ink);
+}
+html[data-cx-theme="dark"] .cx-app :is(.cx-bill-muted, .cx-bill-history-sub, .cx-bill-lbp, .cx-bill-tile span, .ov-label, .ov-muted, .ov-empty, .ov-row-main small, .ov-row-end small, .ov-spark-col, .ins-card:not(.main) small, .ins-bar) {
+  color: var(--muted);
+}
+html[data-cx-theme="dark"] .cx-app :is(.ov-more, .ins a, .ins-link, .cx-bill-edit-link) { color: var(--blue); }
+html[data-cx-theme="dark"] .cx-app .cx-sub,
+html[data-cx-theme="dark"] .cx-app .cx-bill-banner-sub { color: #c3d0ea; }
+
+/* ---------- inputs and buttons ---------- */
+html[data-cx-theme="dark"] .cx-app :is(.cx-bell, .cx-user, .cx-burger, .cx-input, .cx-search, .cx-bill-search, .cx-pw, .cx-view-btn, .cx-bill-view-btn, .cx-bill-btn-outline, .cx-bill-statement-btn, .cx-btn.ghost, .cx-pill-btn.light, .cx-photo-zoom-btn, .cx-date) {
+  background: var(--soft);
+  border-color: var(--line);
+  color: var(--ink);
+}
+html[data-cx-theme="dark"] .cx-app .cx-bill-toast { background: var(--soft); border-color: var(--line); color: var(--ink); }
+
+/* ---------- tables and lists ---------- */
+html[data-cx-theme="dark"] .cx-app :is(.cx-table-wrap, .cx-bill-table-scroll, .cx-bill-table, .ins-table) { background: transparent; border-color: var(--line); }
+html[data-cx-theme="dark"] .cx-app :is(.cx-table, .cx-bill-table, .ins-table) :is(tr, th, td) { background: transparent; border-color: var(--line); color: var(--ink); }
+html[data-cx-theme="dark"] .cx-app :is(.cx-table, .cx-bill-table, .ins-table) th { color: var(--muted); }
+html[data-cx-theme="dark"] .cx-app :is(.cx-table, .cx-bill-table, .ins-table) tbody tr:hover,
+html[data-cx-theme="dark"] .cx-app :is(.ov-row, .ins-row):hover { background: var(--soft); }
+html[data-cx-theme="dark"] .cx-app :is(.ov-row, .ins-row, .cx-calc-row, .cx-bill-method) { border-color: var(--line); }
+
+/* ---------- banners: fade the picture into the dark ---------- */
+html[data-cx-theme="dark"] .cx-app :is(.cx-banner, .cx-bill-top-banner) { position: relative; isolation: isolate; border-color: var(--line); }
+html[data-cx-theme="dark"] .cx-app :is(.cx-banner, .cx-bill-top-banner)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #0c1628 25%, rgba(12, 22, 40, 0.8) 55%, rgba(12, 22, 40, 0.4));
+}
+
+/* ---------- sidebar and mobile bar ---------- */
+html[data-cx-theme="dark"] .cx-app .cx-sidebar {
+  background: linear-gradient(180deg, #101f3d 0%, #0b172e 55%, #081122 100%);
+  border-inline-end: 1px solid var(--line);
+}
+html[data-cx-theme="dark"] .cx-app .cx-chat { background: rgba(255, 255, 255, 0.06); border-color: var(--line); }
+html[data-cx-theme="dark"] .cx-app .cx-mbar { background: rgba(12, 22, 40, 0.92); }
+/* ---------- bills page + bill popup in dark mode ----------
+   Paste at the END of app/customer/dark.css */
+
+html[data-cx-theme="dark"] .cx-app .cx-bill-page {
+  --ink: #e8eefc;
+  --muted: #94a6c6;
+  --line: #233657;
+  --soft: #192b4b;
+  --blue: #6ea0ff;
+  --shadow: none;
+  color: var(--ink);
+}
+
+html[data-cx-theme="dark"] .cx-app .cx-bill-page :is(.cx-bill-card, .cx-bill-history-card, .cx-modal-panel) {
+  background: #14233f;
+  border-color: var(--line);
+  color: var(--ink);
+}
+html[data-cx-theme="dark"] .cx-app .cx-bill-page :is(.cx-bill-tile, .cx-bill-inv-ico, .cx-modal-meta-cell, .cx-modal-photo-frame, .cx-modal-calc-consumption, .cx-modal-panel .cx-dialog-x, .cx-modal-panel .cx-btn.ghost, .cx-bill-table th) {
+  background: var(--soft);
+  border-color: var(--line);
+  color: var(--ink);
+}
+html[data-cx-theme="dark"] .cx-app .cx-bill-page :is(.cx-bill-table th, .cx-modal-meta-cell small) { color: var(--muted); }
+html[data-cx-theme="dark"] .cx-app .cx-bill-page .cx-modal-calc-card { border-color: var(--line); }
+html[data-cx-theme="dark"] .cx-app .cx-bill-page .cx-modal-zoom-btn { background: var(--soft); color: var(--ink); }
+
+/* coloured pills, softer on dark */
+html[data-cx-theme="dark"] .cx-app .cx-bill-page :is(.cx-bill-due, .cx-bill-status.is-due) { background: rgba(251, 191, 36, 0.18); color: #fde68a; }
+html[data-cx-theme="dark"] .cx-app .cx-bill-page :is(.cx-bill-due.is-clear, .cx-bill-status.is-paid) { background: rgba(34, 197, 94, 0.18); color: #bbf7d0; }
+
+/* banner bottom strip */
+html[data-cx-theme="dark"] .cx-app .cx-bill-top-banner::after { opacity: 0.35; }
+/* ---------- profile page in dark mode ---------- */
+html[data-cx-theme="dark"] .cx-app .cx-profile {
+  --p-navy: #6ea0ff;
+  --p-navy-dark: #e8eefc;
+  --p-blue: #6ea0ff;
+  --p-blue-soft: rgba(110, 160, 255, 0.14);
+  --p-ink: #e8eefc;
+  --p-muted: #94a6c6;
+  --p-line: #233657;
+  --p-card: #14233f;
+}
+
+html[data-cx-theme="dark"] .cx-app .cx-profile .cx-panel {
+  background: var(--card);
+  border-color: var(--line);
+  box-shadow: 0 14px 32px -22px rgba(0, 0, 0, 0.7);
+}
+
+html[data-cx-theme="dark"] .cx-app .cx-profile .cx-panel::after {
+  background:
+    radial-gradient(ellipse 65% 90% at 85% 110%, rgba(110, 160, 255, 0.12), transparent 70%),
+    radial-gradient(ellipse 55% 85% at 25% 115%, rgba(16, 185, 129, 0.08), transparent 70%);
+}
+
+html[data-cx-theme="dark"] .cx-app .cx-profile .cx-avatar-circle {
+  background: linear-gradient(145deg, #2563eb 0%, #101f3d 100%);
+  border-color: #233657;
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.65);
+}
+
+html[data-cx-theme="dark"] .cx-app .cx-profile .cx-avatar-btn {
+  background: #2563eb;
+  border-color: var(--card);
+  color: #ffffff;
+}
+
+html[data-cx-theme="dark"] .cx-app .cx-profile .cx-avatar-btn:hover {
+  background: #3b82f6;
+}
+
+html[data-cx-theme="dark"] .cx-app .cx-profile .cx-hero-name,
+html[data-cx-theme="dark"] .cx-app .cx-profile .cx-section-head h2 {
+  color: var(--ink);
+}
+
+html[data-cx-theme="dark"] .cx-app .cx-profile .cx-hero-subtitle,
+html[data-cx-theme="dark"] .cx-app .cx-profile .cx-kv-row dt {
+  color: var(--muted);
+}
+
+html[data-cx-theme="dark"] .cx-app .cx-profile .cx-meta-item,
+html[data-cx-theme="dark"] .cx-app .cx-profile .cx-kv-row dd {
+  color: var(--ink);
+}
+
+html[data-cx-theme="dark"] .cx-app .cx-profile .cx-role-badge,
+html[data-cx-theme="dark"] .cx-app .cx-profile .cx-inline-badge {
+  background: rgba(110, 160, 255, 0.14);
+  color: #93c5fd;
+  border-color: rgba(110, 160, 255, 0.28);
+}
+
+html[data-cx-theme="dark"] .cx-app .cx-profile .cx-role-badge.is-active {
+  background: rgba(34, 197, 94, 0.16);
+  color: #86efac;
+  border-color: rgba(34, 197, 94, 0.32);
+}
+
+html[data-cx-theme="dark"] .cx-app .cx-profile .cx-edit-btn {
+  background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 20px -8px rgba(37, 99, 235, 0.55);
+}
+
+html[data-cx-theme="dark"] .cx-app .cx-profile .cx-section-head {
+  border-bottom-color: var(--line);
+}
+
+html[data-cx-theme="dark"] .cx-app .cx-profile .cx-kv-row {
+  border-bottom-color: var(--line);
+}
+
+html[data-cx-theme="dark"] .cx-app .cx-profile .cx-edit-drawer {
+  border-top-color: var(--line);
+}
+
+/* Soften right-side SVG illustration tones on dark */
+html[data-cx-theme="dark"] .cx-app .cx-profile .cx-id-art svg rect[fill="#dbeafe"] {
+  fill: var(--soft);
+}
+
+html[data-cx-theme="dark"] .cx-app .cx-profile .cx-id-art svg rect[fill="#93c5fd"] {
+  fill: #2c4775;
+}
+
+html[data-cx-theme="dark"] .cx-app .cx-profile .cx-id-art svg :is(circle[fill="#60a5fa"], path[fill="#60a5fa"]) {
+  fill: #4b79c7;
+}
+
+html[data-cx-theme="dark"] .cx-app .cx-profile .cx-id-art svg line[stroke="#93c5fd"] {
+  stroke: #38588c;
+}

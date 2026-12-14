@@ -1,5 +1,6 @@
 "use client";
 
+import { useTr } from "@/components/customer/T";
 import React, { useState } from "react";
 import {
   BarChart3,
@@ -33,6 +34,7 @@ export default function CustomerBillingSection({
   bills,
   meterReadings = [],
 }: Props) {
+  const tr = useTr();
   const [selectedBill, setSelectedBill] = useState<CustomerBillItem | null>(null);
   const [search, setSearch] = useState("");
   const [message, setMessage] = useState<string | null>(null);
@@ -74,25 +76,25 @@ export default function CustomerBillingSection({
       color: "",
       Icon: CalendarDays,
       value: summary.billingPeriodLabel,
-      label: "Billing period",
+      label: tr("Billing period"),
     },
     {
       color: "sky",
       Icon: Zap,
       value: `${summary.usageThisPeriodKwh.toFixed(1)} kWh`,
-      label: "Usage this period",
+      label: tr("Usage this period"),
     },
     {
       color: "amber",
       Icon: Receipt,
       value: awaitingCount,
-      label: "Awaiting payment",
+      label: tr("Awaiting payment"),
     },
     {
       color: "green",
       Icon: CheckCircle2,
       value: `USD ${paidInMonth.toFixed(2)}`,
-      label: `Paid in ${paidMonthLabel}`,
+      label: tr("Paid in {m}", { m: paidMonthLabel }),
     },
   ];
 
@@ -163,18 +165,16 @@ export default function CustomerBillingSection({
     <div className="cx-bill-page">
       <section className="cx-bill-top-banner">
         <div>
-          <h1 className="cx-bill-banner-title">Bills &amp; Payments</h1>
+          <h1 className="cx-bill-banner-title">{tr("Bills & Payments")}</h1>
           <p className="cx-bill-banner-sub">
-            View and manage your electricity bills and meter readings (Cash
-            payments only).
+            {tr("View and manage your electricity bills and meter readings (Cash payments only).")}
           </p>
         </div>
         <button
           type="button"
           onClick={() => window.print()}
           className="cx-bill-statement-btn"
-        >
-          <Download size={16} /> Download statement
+        ><Download size={16} /> {tr("Download statement")}
         </button>
       </section>
 
@@ -184,17 +184,13 @@ export default function CustomerBillingSection({
           <button
             type="button"
             onClick={() => setMessage(null)}
-            className="cx-bill-toast-dismiss"
-          >
-            Dismiss
-          </button>
+            className="cx-bill-toast-dismiss">{tr("Dismiss")}</button>
         </div>
       )}
 
       <div className="cx-bill-top">
         <section className="cx-bill-card">
-          <h2 className="cx-bill-card-title">
-            <Wallet size={22} /> Current balance
+          <h2 className="cx-bill-card-title"><Wallet size={22} /> {tr("Current balance")}
           </h2>
           <div className="cx-bill-balance">
             USD {summary.currentBalanceUsd.toFixed(2)}
@@ -204,21 +200,18 @@ export default function CustomerBillingSection({
           </p>
           <div className={`cx-bill-due ${hasBalance ? "" : "is-clear"}`}>
             {hasBalance ? <Clock size={14} /> : <CheckCircle2 size={14} />}
-            {hasBalance ? summary.dueDateLabel : "No balance due"}
+            {hasBalance ? summary.dueDateLabel : tr("No balance due")}
           </div>
           <div className="cx-bill-method">
-            <span>Cash only</span>
+            <span>{tr("Cash only")}</span>
             <button
               type="button"
               className="cx-bill-edit-link"
               onClick={() =>
                 setMessage(
-                  "Payments are accepted in Cash only at the billing office or through the collector."
+                  tr("Payments are accepted in Cash only at the billing office or through the collector.")
                 )
-              }
-            >
-              Info
-            </button>
+              }>{tr("Info")}</button>
           </div>
           <div className="cx-bill-actions">
             {hasBalance && (
@@ -233,7 +226,7 @@ export default function CustomerBillingSection({
                   )
                 }
               >
-                Pay Cash • USD {summary.currentBalanceUsd.toFixed(2)}
+                {tr("Pay Cash")} • USD {summary.currentBalanceUsd.toFixed(2)}
               </button>
             )}
             <button
@@ -241,15 +234,13 @@ export default function CustomerBillingSection({
               disabled={!latest}
               className="cx-bill-btn-outline"
               onClick={() => latest && setSelectedBill(latest)}
-            >
-              <FileText size={16} /> View bill details
+            ><FileText size={16} /> {tr("View bill details")}
             </button>
           </div>
         </section>
 
         <section className="cx-bill-card">
-          <h2 className="cx-bill-card-title">
-            <BarChart3 size={22} /> Your overview
+          <h2 className="cx-bill-card-title"><BarChart3 size={22} /> {tr("Your overview")}
           </h2>
           <div className="cx-bill-tiles">
             {tiles.map(({ color, Icon, value, label }) => (
@@ -268,16 +259,14 @@ export default function CustomerBillingSection({
       <section className="cx-bill-history-card">
         <div className="cx-bill-history-top">
           <div>
-            <h2 className="cx-bill-history-title">Billing history</h2>
-            <p className="cx-bill-history-sub">
-              Your statements and payment records
-            </p>
+            <h2 className="cx-bill-history-title">{tr("Billing history")}</h2>
+            <p className="cx-bill-history-sub">{tr("Your statements and payment records")}</p>
           </div>
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search month, invoice or worker..."
+            placeholder={tr("Search month, invoice or worker...")}
             aria-label="Search billing history"
             className="cx-bill-search"
           />
@@ -286,8 +275,7 @@ export default function CustomerBillingSection({
         {filtered.length === 0 ? (
           <div className="cx-loading" style={{ textAlign: "center" }}>
             {bills.length
-              ? "No bills match your search."
-              : "No bills found for your account yet."}
+              ? tr("No bills match your search.") : tr("No bills found for your account yet.")}
           </div>
         ) : (
           <div className="cx-bill-table-scroll">
@@ -302,9 +290,7 @@ export default function CustomerBillingSection({
                     "Amount",
                     "Status",
                     "Details",
-                  ].map((h) => (
-                    <th key={h}>{h}</th>
-                  ))}
+                  ].map((h) => (<th key={h}>{tr(h)}</th>))}
                 </tr>
               </thead>
               <tbody>
@@ -337,7 +323,7 @@ export default function CustomerBillingSection({
                             paid ? "is-paid" : "is-due"
                           }`}
                         >
-                          {bill.billStatus.replace("_", " ")}
+                          {tr(bill.billStatus.replace("_", " "))}
                         </span>
                       </td>
                       <td>
@@ -345,8 +331,7 @@ export default function CustomerBillingSection({
                           type="button"
                           onClick={() => setSelectedBill(bill)}
                           className="cx-bill-view-btn"
-                        >
-                          <Eye size={14} /> View
+                        ><Eye size={14} /> {tr("View")}
                         </button>
                       </td>
                     </tr>
@@ -362,12 +347,9 @@ export default function CustomerBillingSection({
         <div className="cx-bill-history-top">
           <div>
             <h2 className="cx-bill-history-title">
-              Meter readings history ({filteredReadings.length})
+              {tr("Meter readings history")} ({filteredReadings.length})
             </h2>
-            <p className="cx-bill-history-sub">
-              All readings submitted by workers for your meter with payment
-              status
-            </p>
+            <p className="cx-bill-history-sub">{tr("All readings submitted by workers for your meter with payment status")}</p>
           </div>
           <div className="cx-bill-filters">
             {(["ALL", "PAID", "UNPAID"] as const).map((tab) => (
@@ -378,16 +360,14 @@ export default function CustomerBillingSection({
                 className={readingFilter === tab ? "cx-btn" : "cx-btn ghost"}
                 style={{ padding: "6px 12px", fontSize: 12 }}
               >
-                {tab === "ALL" ? "All" : tab === "PAID" ? "Paid" : "Unpaid"}
+                {tr(tab === "ALL" ? "All" : tab === "PAID" ? "Paid" : "Unpaid")}
               </button>
             ))}
           </div>
         </div>
 
         {filteredReadings.length === 0 ? (
-          <div className="cx-loading" style={{ textAlign: "center" }}>
-            No meter readings match this filter.
-          </div>
+          <div className="cx-loading" style={{ textAlign: "center" }}>{tr("No meter readings match this filter.")}</div>
         ) : (
           <div className="cx-bill-table-scroll">
             <table className="cx-bill-table">
@@ -400,9 +380,7 @@ export default function CustomerBillingSection({
                     "Reading status",
                     "Payment status",
                     "Photo",
-                  ].map((h) => (
-                    <th key={h}>{h}</th>
-                  ))}
+                  ].map((h) => (<th key={h}>{tr(h)}</th>))}
                 </tr>
               </thead>
               <tbody>
@@ -442,16 +420,14 @@ export default function CustomerBillingSection({
                             isAccepted ? "is-paid" : "is-due"
                           }`}
                         >
-                          {r.status}
-                        </span>
-                      </td>
+                          {tr(r.status)} </span></td>
                       <td>
                         <span
                           className={`cx-bill-status ${
                             isPaid ? "is-paid" : "is-due"
                           }`}
                         >
-                          {billUpper.replace("_", " ")}
+                          {tr(billUpper.replace("_", " "))}
                           {r.linkedInvoiceNumber
                             ? ` (${r.linkedInvoiceNumber})`
                             : ""}
@@ -462,8 +438,7 @@ export default function CustomerBillingSection({
                           type="button"
                           onClick={() => openReadingModal(r)}
                           className="cx-bill-view-btn"
-                        >
-                          <Eye size={14} /> View
+                        ><Eye size={14} /> {tr("View")}
                         </button>
                       </td>
                     </tr>

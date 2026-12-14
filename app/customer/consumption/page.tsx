@@ -1,3 +1,4 @@
+import T from "@/components/customer/T";
 import { Suspense } from "react";
 import "@/components/customer/insights.css";
 import EmptyState from "@/components/customer/EmptyState";
@@ -33,22 +34,22 @@ export default async function ConsumptionPage() {
   const reading = meterReadings[0];
 
   const cards = [
-    ["Latest billed month", `${latest.toFixed(1)} kWh`,
+    [<T s="Latest billed month" />, `${latest.toFixed(1)} kWh`,
       previous === undefined ? "No earlier month to compare"
         : `${latest >= previous ? "Up" : "Down"} ${Math.abs(latest - previous).toFixed(1)} kWh from the month before`],
-    ["Monthly average", `${(total / (values.length || 1)).toFixed(1)} kWh`, `Over ${values.length} billed months`],
-    ["Highest month", `${Math.max(0, ...values).toFixed(1)} kWh`, months.find(([, v]) => v === Math.max(...values))?.[0] ?? ""],
-    ["Total usage shown", `${total.toFixed(1)} kWh`, "Last 12 billed months at most"],
-    ["Average cost per kWh", `USD ${allKwh ? (allUsd / allKwh).toFixed(2) : "0.00"}`, "All bills, fees included"],
-    ["Last meter reading", reading ? `${reading.readingValue.toLocaleString("en-US")} kWh` : "None",
+    [<T s="Monthly average" />, `${(total / (values.length || 1)).toFixed(1)} kWh`, `Over ${values.length} billed months`],
+    [<T s="Highest month" />, `${Math.max(0, ...values).toFixed(1)} kWh`, months.find(([, v]) => v === Math.max(...values))?.[0] ?? ""],
+    [<T s="Total usage shown" />, `${total.toFixed(1)} kWh`, <T s="Last 12 billed months at most" />],
+    [<T s="Average cost per kWh" />, `USD ${allKwh ? (allUsd / allKwh).toFixed(2) : "0.00"}`, <T s="All bills, fees included" />],
+    [<T s="Last meter reading" />, reading ? `${reading.readingValue.toLocaleString("en-US")} kWh` : "None",
       reading ? `${reading.readingDateFormatted} by ${reading.readByName}` : ""],
   ];
 
   return (
     <>
       <section className="cx-banner" style={{ backgroundImage: banner }}>
-        <h1 className="cx-title">Your consumption</h1>
-        <p className="cx-sub">Follow your electricity usage month by month</p>
+        <h1 className="cx-title"><T s="Your consumption" /></h1>
+        <p className="cx-sub"><T s="Follow your electricity usage month by month" /></p>
         <Suspense fallback={null}>
           <TodayDate />
         </Suspense>
@@ -56,12 +57,12 @@ export default async function ConsumptionPage() {
 
       <div className="ins">
         {bills.length === 0 ? (
-          <div className="ins-card">Your consumption will appear after your first bill.</div>
+          <div className="ins-card"><T s="Your consumption will appear after your first bill." /></div>
         ) : (
           <>
             <div className="ins-grid">
               {cards.map(([label, value, note], i) => (
-                <div key={label} className={i === 0 ? "ins-card main" : "ins-card"}>
+                <div key={i} className={i === 0 ? "ins-card main" : "ins-card"}>
                   <small>{label}</small>
                   <strong>{value}</strong>
                   <small>{note}</small>
@@ -70,26 +71,24 @@ export default async function ConsumptionPage() {
             </div>
 
             <div className="ins-card">
-              <h2>Billed usage by month (kWh)</h2>
+              <h2><T s="Billed usage by month (kWh)" /></h2>
               <div className="ins-bars">
                 {months.map(([month, kwh]) => (
                   <div key={month} className="ins-bar" title={`${month}: ${kwh.toFixed(1)} kWh`}>
                     <span>{kwh.toFixed(0)}</span>
                     <i style={{ height: `${(kwh / max) * 70}%` }} />
-                    <span>{month.slice(0, 3)} {month.slice(-2)}</span>
+                    <span>{/^[A-Za-z]/.test(month) ? `${month.slice(0, 3)} ${month.slice(-2)}` : month}</span>
                   </div>
                 ))}
               </div>
             </div>
 
             <div className="ins-card ins-scroll">
-              <h2>Details by bill</h2>
+              <h2><T s="Details by bill" /></h2>
               <table className="ins-table">
                 <thead>
                   <tr>
-                    {["Month", "Previous", "Current", "Usage", "Price per kWh", "Amount", "Status"].map((h) => (
-                      <th key={h}>{h}</th>
-                    ))}
+                    {["Month", "Previous", "Current", "Usage", "Price per kWh", "Amount", "Status"].map((h) => (<th key={h}><T s={h} /></th>))}
                   </tr>
                 </thead>
                 <tbody>
@@ -103,7 +102,7 @@ export default async function ConsumptionPage() {
                       <td>USD {b.amountUsd.toFixed(2)}</td>
                       <td>
                         <span className={b.billStatus === "PAID" ? "ins-pill paid" : "ins-pill"}>
-                          {b.billStatus.replace("_", " ")}
+                          <T s={b.billStatus.replace("_", " ")} />
                         </span>
                       </td>
                     </tr>

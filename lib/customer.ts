@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { cacheLife, cacheTag } from "next/cache";
+import { cookies } from "next/headers";
 import { getSql } from "./neon";
 import { getSessionUser } from "./session";
 
@@ -132,15 +133,18 @@ export const initials = (name: string) =>
     .map((w) => w[0]?.toUpperCase() ?? "")
     .join("");
 
-const formatDate = (value: string) => {
+const isArabic = async () => (await cookies()).get("lang")?.value === "ar";
+const AR_LOCALE = "ar-LB-u-nu-latn";
+
+const formatDate = (value: string, ar = false) => {
   const d = new Date(value);
   return Number.isNaN(d.getTime())
     ? value
-    : d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+    : d.toLocaleDateString(ar ? AR_LOCALE : "en-GB", { day: "2-digit", month: "short", year: "numeric" });
 };
 
-const formatMonth = (value: string | Date) =>
-  new Date(value).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+const formatMonth = (value: string | Date, ar = false) =>
+  new Date(value).toLocaleDateString(ar ? AR_LOCALE : "en-US", { month: "long", year: "numeric" });
 
 const toNumber = (value: string | number | null) =>
   value === null ? null : Number(value);
@@ -186,7 +190,11 @@ export const getCurrentCustomer = cache(
       if (!user.customerId) {
         return { customer: null, error: "No customer linked to this account" };
       }
-      return { customer: await loadCustomer(user.customerId), error: null };
+      let customer = await loadCustomer(user.customerId);
+      if (customer?.registrationDate && (await isArabic())) {
+        customer = { ...customer, registrationDate: formatDate(customer.registrationDate, true) };
+      }
+      return { customer, error: null };
     } catch (e) {
       console.error("getCurrentCustomer failed:", e);
       return {
@@ -206,6 +214,7 @@ export async function getCustomerBillingData(customerId: string): Promise<{
   meterReadings: CustomerMeterReadingItem[];
 }> {
   const sql = getSql();
+  const ar = await isArabic();
 
   const [billRows, paymentRows, readingRows] = await Promise.all([
     sql`
@@ -273,9 +282,9 @@ export async function getCustomerBillingData(customerId: string): Promise<{
       // Built from the bill itself, so it does not change when bills are added.
       invoiceNumber: `INV-${b.billing_period.slice(0, 7).replace("-", "")}-${b.id.slice(0, 6).toUpperCase()}`,
       billingPeriod: b.billing_period,
-      billingMonthLabel: formatMonth(b.billing_period),
+      billingMonthLabel: formatMonth(b.billing_period, ar),
       issueDate: b.issue_date,
-      dueDate: formatDate(b.due_date),
+      dueDate: formatDate(b.due_date, ar),
       consumptionKwh,
       amountUsd,
       amountLbp: Math.round(amountUsd * LBP_RATE),
@@ -301,9 +310,9 @@ export async function getCustomerBillingData(customerId: string): Promise<{
     id: mr.id,
     readingValue: Number(mr.reading_value ?? 0),
     readingDate: mr.reading_date,
-    readingDateFormatted: formatDate(mr.reading_date),
+    readingDateFormatted: formatDate(mr.reading_date, ar),
     status: mr.status,
-    readByName: mr.read_by_name || "Field Worker",
+    readByName: mr.read_by_name || (ar ? "موظف ميداني" : "Field Worker"),
     meterPhotoSrc: photoUrl(mr.photo_id),
     linkedInvoiceNumber: mr.linked_bill_id
       ? invoiceByBillId.get(mr.linked_bill_id) ?? null
@@ -352,16 +361,16 @@ export async function getCustomerBillingData(customerId: string): Promise<{
     summary: {
       currentBalanceUsd,
       currentBalanceLbp: Math.round(currentBalanceUsd * LBP_RATE),
-      billingPeriodLabel: latest?.billingMonthLabel ?? "Current Period",
+      billingPeriodLabel: latest?.billingMonthLabel ?? (ar ? "الفترة الحالية" : "Current Period"),
       usageThisPeriodKwh: latest?.consumptionKwh ?? 0,
       dueDateLabel: oldestUnpaid
-        ? `Payment due by ${oldestUnpaid.dueDate}`
-        : "No upcoming due date",
-      paymentMethodLabel: rawPayments[0]?.payment_method || "Cash",
+        ? `${ar ? "الدفع قبل" : "Payment due by"} ${oldestUnpaid.dueDate}`
+        : ar ? "لا يوجد موعد استحقاق" : "No upcoming due date",
+      paymentMethodLabel: ((m) => (ar && /^cash$/i.test(m) ? "نقداً" : m))(rawPayments[0]?.payment_method || "Cash"),
       unpaidOrDueCount: unpaid.length,
       unbilledReadingsCount: unbilledReadings.length,
       totalPaidInMonthUsd: round2(paidThisMonth),
-      paidMonthLabel: formatMonth(now),
+      paidMonthLabel: formatMonth(now, ar),
       latestBillId: latest?.id ?? null,
     },
     bills,

@@ -1,3 +1,4 @@
+import T from "@/components/customer/T";
 import { Suspense } from "react";
 import EmptyState from "@/components/customer/EmptyState";
 import OverviewCards from "@/components/customer/OverviewCards";
@@ -19,8 +20,8 @@ export default async function OverviewPage() {
   return (
     <>
       <section className="cx-banner" style={{ backgroundImage: banner }}>
-        <h1 className="cx-title">Welcome back, {firstName(customer.fullName)}!</h1>
-        <p className="cx-sub">Here is an overview of your account</p>
+        <h1 className="cx-title"><T s="Welcome back, {n}!" v={{ n: firstName(customer.fullName) }} /></h1>
+        <p className="cx-sub"><T s="Here is an overview of your account" /></p>
         <Suspense fallback={<span className="cx-date" style={{ visibility: "hidden" }}>&nbsp;</span>}>
           <TodayDate />
         </Suspense>

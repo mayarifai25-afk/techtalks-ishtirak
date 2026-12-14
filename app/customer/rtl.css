@@ -1,0 +1,11 @@
+/* Arabic (right to left) */
+.cx-app[dir="rtl"] :is(.cx-table, .cx-bill-table) { text-align: right; }
+.cx-app[dir="rtl"] .cx-date { right: auto; left: 18px; }
+
+@media (max-width: 1023px) {
+  .cx-app[dir="rtl"] .cx-sidebar { left: auto; right: 0; border-radius: 24px 0 0 24px; transform: translateX(105%); }
+  .cx-app[dir="rtl"] .cx-sidebar.is-open { transform: none; }
+}
+
+/* header buttons and menus in dark mode */
+html[data-cx-theme="dark"] .cx-app { --hd-bg: #192b4b; --hd-ink: #e8eefc; --hd-line: #233657; }

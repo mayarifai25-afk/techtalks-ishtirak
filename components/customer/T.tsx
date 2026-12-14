@@ -1,0 +1,103 @@
+"use client";
+
+import { useI18n } from "@/i18n/provider";
+
+const AR: Record<string, string> = {
+  "Welcome back, {n}!": "أهلاً بعودتك، {n}!",
+  "Here is an overview of your account": "هيدي نظرة عامة على حسابك",
+  "Current balance": "الرصيد الحالي",
+  "No balance due": "لا يوجد رصيد مستحق",
+  "View bill details": "عرض تفاصيل الفاتورة",
+  "Latest bill usage": "استهلاك آخر فاتورة",
+  "No bills yet": "لا توجد فواتير بعد",
+  "No bills yet.": "لا توجد فواتير بعد.",
+  "Usage will appear after your first bill.": "سيظهر الاستهلاك بعد أول فاتورة.",
+  "Unpaid bills": "فواتير غير مدفوعة",
+  "Bills waiting for payment": "فواتير بانتظار الدفع",
+  "Not billed yet": "لم تُفوتر بعد",
+  "Accepted readings without a bill": "قراءات مقبولة بدون فاتورة",
+  "Paid in {m}": "المدفوع في {m}",
+  "Via {m}": "عبر {m}",
+  "Last meter reading": "آخر قراءة للعداد",
+  "None": "لا يوجد",
+  "No readings yet": "لا توجد قراءات بعد",
+  "No readings yet.": "لا توجد قراءات بعد.",
+  "Recent bills": "أحدث الفواتير",
+  "Recent readings": "أحدث القراءات",
+  "View all": "عرض الكل",
+  "PAID": "مدفوعة",
+  "UNPAID": "غير مدفوعة",
+  "NOT BILLED": "لم تُفوتر",
+  "ACCEPTED": "مقبولة",
+  "PENDING": "قيد المراجعة",
+  "REJECTED": "مرفوضة",
+  "ACTIVE": "نشط",
+  "UNKNOWN": "غير معروف",
+  "Your consumption": "استهلاكك",
+  "Follow your electricity usage month by month": "تابع استهلاكك للكهرباء شهراً بشهر",
+  "Your consumption will appear after your first bill.": "سيظهر استهلاكك بعد أول فاتورة.",
+  "Latest billed month": "آخر شهر مفوتر",
+  "Monthly average": "المعدل الشهري",
+  "Highest month": "أعلى شهر",
+  "Total usage shown": "مجموع الاستهلاك المعروض",
+  "Average cost per kWh": "معدل كلفة الكيلوواط",
+  "Last 12 billed months at most": "آخر 12 شهراً مفوتراً كحد أقصى",
+  "All bills, fees included": "كل الفواتير مع الرسوم",
+  "Billed usage by month (kWh)": "الاستهلاك المفوتر حسب الشهر (kWh)",
+  "Details by bill": "التفاصيل حسب الفاتورة",
+  "Month": "الشهر",
+  "Previous": "السابقة",
+  "Current": "الحالية",
+  "Usage": "الاستهلاك",
+  "Price per kWh": "سعر الكيلوواط",
+  "Amount": "المبلغ",
+  "Status": "الحالة",
+  "Bills & Payments": "الفواتير والمدفوعات",
+  "View and manage your electricity bills and meter readings (Cash payments only).": "اطّلع على فواتير الكهرباء وقراءات العداد (الدفع نقداً فقط).",
+  "Download statement": "تنزيل كشف الحساب",
+  "Dismiss": "إغلاق",
+  "Cash only": "نقداً فقط",
+  "Info": "معلومات",
+  "Pay Cash": "ادفع نقداً",
+  "Your overview": "نظرة عامة",
+  "Billing period": "فترة الفوترة",
+  "Usage this period": "استهلاك هذه الفترة",
+  "Awaiting payment": "بانتظار الدفع",
+  "Billing history": "سجل الفواتير",
+  "Your statements and payment records": "كشوفاتك وسجل مدفوعاتك",
+  "Search month, invoice or worker...": "ابحث بالشهر أو الفاتورة أو الموظف...",
+  "No bills match your search.": "لا توجد فواتير مطابقة.",
+  "No bills found for your account yet.": "لا توجد فواتير لحسابك بعد.",
+  "Invoice": "الفاتورة",
+  "Billing month": "شهر الفوترة",
+  "Due date": "تاريخ الاستحقاق",
+  "Consumption": "الاستهلاك",
+  "Details": "التفاصيل",
+  "View": "عرض",
+  "Meter readings history": "سجل قراءات العداد",
+  "All readings submitted by workers for your meter with payment status": "كل القراءات التي سجلها الموظفون لعدادك مع حالة الدفع",
+  "All": "الكل",
+  "Paid": "مدفوعة",
+  "Unpaid": "غير مدفوعة",
+  "No meter readings match this filter.": "لا توجد قراءات مطابقة.",
+  "Reading": "القراءة",
+  "Read by": "قرأها",
+  "Read on": "تاريخ القراءة",
+  "Reading status": "حالة القراءة",
+  "Payment status": "حالة الدفع",
+  "Photo": "الصورة",
+  "Payments are accepted in Cash only at the billing office or through the collector.": "الدفع نقداً فقط في مكتب الفوترة أو عبر الجابي.",
+  "Customer since": "مشترك منذ"
+};
+
+type Vars = Record<string, string | number>;
+
+export function useTr() {
+  const { lang } = useI18n();
+  return (s: string, v: Vars = {}) =>
+    Object.entries(v).reduce((out, [k, x]) => out.replace("{" + k + "}", String(x)), lang === "ar" ? (AR[s] ?? s) : s);
+}
+
+export default function T({ s, v }: { s: string; v?: Vars }) {
+  return <>{useTr()(s, v)}</>;
+}

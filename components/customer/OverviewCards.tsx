@@ -1,3 +1,4 @@
+import T from "@/components/customer/T";
 import "./overview.css";
 import Link from "next/link";
 import { ArrowRight, FileText, Gauge } from "lucide-react";
@@ -32,27 +33,27 @@ export default async function OverviewCards() {
   const stats = [
     {
       tone: "amber",
-      label: "Unpaid bills",
+      label: <T s="Unpaid bills" />,
       value: String(summary.unpaidOrDueCount),
-      note: "Bills waiting for payment",
+      note: <T s="Bills waiting for payment" />,
     },
     {
       tone: "sky",
-      label: "Not billed yet",
+      label: <T s="Not billed yet" />,
       value: String(unbilled),
-      note: "Accepted readings without a bill",
+      note: <T s="Accepted readings without a bill" />,
     },
     {
       tone: "green",
-      label: `Paid in ${summary.paidMonthLabel}`,
+      label: <T s="Paid in {m}" v={{ m: summary.paidMonthLabel }} />,
       value: `USD ${summary.totalPaidInMonthUsd.toFixed(2)}`,
-      note: `Via ${summary.paymentMethodLabel}`,
+      note: <T s="Via {m}" v={{ m: summary.paymentMethodLabel }} />,
     },
     {
       tone: "blue",
-      label: "Last meter reading",
-      value: last ? `${last.readingValue.toLocaleString("en-US")} kWh` : "None",
-      note: last ? `${last.readingDateFormatted}, ${last.status.toLowerCase()}` : "No readings yet",
+      label: <T s="Last meter reading" />,
+      value: last ? `${last.readingValue.toLocaleString("en-US")} kWh` : <T s="None" />,
+      note: last ? `${last.readingDateFormatted}, ${last.status.toLowerCase()}` : <T s="No readings yet" />,
     },
   ];
 
@@ -60,17 +61,17 @@ export default async function OverviewCards() {
     <div className="ov">
       <div className="ov-top">
         <section className="ov-hero">
-          <span className="ov-hero-label">Current balance</span>
+          <span className="ov-hero-label"><T s="Current balance" /></span>
           <div className="ov-hero-amount">USD {summary.currentBalanceUsd.toFixed(2)}</div>
           <div className="ov-hero-sub">
             ≈ LBP {summary.currentBalanceLbp.toLocaleString("en-US")}
           </div>
           <div className="ov-hero-foot">
             <span className={`ov-chip ${hasBalance ? "due" : "clear"}`}>
-              {hasBalance ? summary.dueDateLabel : "No balance due"}
+              {hasBalance ? summary.dueDateLabel : <T s="No balance due" />}
             </span>
             <Link href="/customer/bills" className="ov-hero-link">
-              View bill details <ArrowRight size={16} />
+              <T s="View bill details" /> <ArrowRight size={16} />
             </Link>
           </div>
         </section>
@@ -78,9 +79,9 @@ export default async function OverviewCards() {
         <section className="ov-panel">
           <div className="ov-usage-head">
             <div>
-              <span className="ov-label">Latest bill usage</span>
+              <span className="ov-label"><T s="Latest bill usage" /></span>
               <div className="ov-usage-value">{summary.usageThisPeriodKwh.toFixed(1)} kWh</div>
-              <div className="ov-muted">{bills[0]?.billingMonthLabel ?? "No bills yet"}</div>
+              <div className="ov-muted">{bills[0]?.billingMonthLabel ?? <T s="No bills yet" />}</div>
             </div>
           </div>
           {months.length > 0 ? (
@@ -88,19 +89,19 @@ export default async function OverviewCards() {
               {months.map(([month, kwh]) => (
                 <div key={month} className="ov-spark-col" title={`${month}: ${kwh.toFixed(1)} kWh`}>
                   <i style={{ height: `${Math.max((kwh / max) * 100, 4)}%` }} />
-                  <span>{month.slice(0, 3)}</span>
+                  <span>{/^[A-Za-z]/.test(month) ? month.slice(0, 3) : month.replace(/\s*\d{4}$/, "")}</span>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="ov-muted">Usage will appear after your first bill.</div>
+            <div className="ov-muted"><T s="Usage will appear after your first bill." /></div>
           )}
         </section>
       </div>
 
       <div className="ov-stats">
         {stats.map((s) => (
-          <div key={s.label} className={`ov-stat ${s.tone}`}>
+          <div key={s.tone} className={`ov-stat ${s.tone}`}>
             <span className="ov-label">{s.label}</span>
             <strong>{s.value}</strong>
             <span className="ov-muted">{s.note}</span>
@@ -111,10 +112,10 @@ export default async function OverviewCards() {
       <div className="ov-lists">
         <section className="ov-panel">
           <div className="ov-list-head">
-            <h2>Recent bills</h2>
-            <Link href="/customer/bills" className="ov-more">View all</Link>
+            <h2><T s="Recent bills" /></h2>
+            <Link href="/customer/bills" className="ov-more"><T s="View all" /></Link>
           </div>
-          {bills.length === 0 && <div className="ov-empty">No bills yet.</div>}
+          {bills.length === 0 && <div className="ov-empty"><T s="No bills yet." /></div>}
           {bills.slice(0, 4).map((b) => {
             const paid = b.billStatus.toUpperCase() === "PAID";
             return (
@@ -127,7 +128,7 @@ export default async function OverviewCards() {
                 <div className="ov-row-end">
                   <b>USD {b.amountUsd.toFixed(2)}</b>
                   <span className={`ov-pill ${paid ? "ok" : "warn"}`}>
-                    {b.billStatus.replace("_", " ")}
+                    <T s={b.billStatus.replace("_", " ")} />
                   </span>
                 </div>
               </div>
@@ -137,10 +138,10 @@ export default async function OverviewCards() {
 
         <section className="ov-panel">
           <div className="ov-list-head">
-            <h2>Recent readings</h2>
-            <Link href="/customer/bills" className="ov-more">View all</Link>
+            <h2><T s="Recent readings" /></h2>
+            <Link href="/customer/bills" className="ov-more"><T s="View all" /></Link>
           </div>
-          {meterReadings.length === 0 && <div className="ov-empty">No readings yet.</div>}
+          {meterReadings.length === 0 && <div className="ov-empty"><T s="No readings yet." /></div>}
           {meterReadings.slice(0, 4).map((r) => {
             const accepted = r.status.toUpperCase() === "ACCEPTED";
             return (
@@ -151,8 +152,8 @@ export default async function OverviewCards() {
                   <small>{r.readingDateFormatted} · {r.readByName}</small>
                 </div>
                 <div className="ov-row-end">
-                  <span className={`ov-pill ${accepted ? "ok" : "warn"}`}>{r.status}</span>
-                  <small>{(r.linkedBillStatus ?? "NOT BILLED").replace("_", " ")}</small>
+                  <span className={`ov-pill ${accepted ? "ok" : "warn"}`}><T s={r.status} /></span>
+                  <small><T s={(r.linkedBillStatus ?? "NOT BILLED").replace("_", " ")} /></small>
                 </div>
               </div>
             );

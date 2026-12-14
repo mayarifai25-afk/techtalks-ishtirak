@@ -3,20 +3,21 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChartLine, LayoutGrid, Menu, MessageCircle, Receipt, User, X, Zap } from "lucide-react";
+import { ChartLine, LayoutGrid, Menu, MessageCircle, Receipt, User, X} from "lucide-react";
+import { useI18n } from "@/i18n/provider";
 
 const WHATSAPP = "https://wa.me/96181259629?text=" + encodeURIComponent("Hello, I have a question about my bill.");
 
 const items = [
-  { href: "/customer", label: "Overview", icon: LayoutGrid, soon: false },
-    { href: "/customer/bills", label: "Bills & Payments", icon: Receipt, soon: false },
-{ href: "/customer/consumption", label: "Consumption", icon: ChartLine, soon: false },
-  { href: "/customer/profile", label: "My Profile", icon: User, soon: false },
-  
-];
+  { href: "/customer", label: "cx.nav.overview", icon: LayoutGrid },
+  { href: "/customer/bills", label: "cx.nav.bills", icon: Receipt },
+  { href: "/customer/consumption", label: "cx.nav.consumption", icon: ChartLine },
+  { href: "/customer/profile", label: "cx.nav.profile", icon: User },
+] as const;
 
 export default function CustomerSidebar() {
   const pathname = usePathname();
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
 
   // Escape closes the drawer, the page behind it does not scroll while it is open,
@@ -39,17 +40,10 @@ export default function CustomerSidebar() {
     <>
       {/* small screens: header with the menu button */}
       <header className="cx-mbar">
-        <button
-          type="button"
-          className="cx-burger"
-          aria-label="Open menu"
-          aria-expanded={open}
-          aria-controls="cx-drawer"
-          onClick={() => setOpen(true)}
-        >
+        <button type="button" className="cx-burger" aria-label={t("cx.openMenu")}
+          aria-expanded={open} aria-controls="cx-drawer" onClick={() => setOpen(true)}>
           <Menu size={22} />
         </button>
-       
       </header>
 
       <div className={`cx-backdrop${open ? " is-open" : ""}`} onClick={() => setOpen(false)} aria-hidden="true" />
@@ -57,39 +51,31 @@ export default function CustomerSidebar() {
       <aside id="cx-drawer" className={`cx-sidebar${open ? " is-open" : ""}`}>
         <div className="cx-brand">
           <span className="cx-brand-icon">
-            <Zap size={22} />
+<svg width="44" height="44" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+    <path d="M3 15 16 4l13 11M7 13v15h18V13M22 9V5h3v7" stroke="#fff" strokeWidth="2.8" strokeLinejoin="round" strokeLinecap="round" />
+  <path d="M18 12l-6 9h4l-2 6 7-9h-4z" fill="#f59e0b" />
+</svg>
           </span>
           <span>
             <span className="cx-brand-name">Ishtirak</span>
             <span className="cx-brand-ar">اشتراك</span>
           </span>
-          <button type="button" className="cx-close" aria-label="Close menu" onClick={() => setOpen(false)}>
+          <button type="button" className="cx-close" aria-label={t("cx.closeMenu")} onClick={() => setOpen(false)}>
             <X size={20} />
           </button>
         </div>
 
         <nav className="cx-nav">
-          <div className="cx-nav-title">MENU</div>
-          {items.map(({ href, label, icon: Icon, soon }) =>
-            soon ? (
-              <div key={href} className="cx-soon">
-                <Icon size={20} />
-                {label}
-                <small>Soon</small>
-              </div>
-            ) : (
-              <Link
-                key={href}
-                href={href}
-                className={pathname === href ? "is-active" : undefined}
-                aria-current={pathname === href ? "page" : undefined}
-                onClick={() => setOpen(false)}
-              >
-                <Icon size={20} />
-                {label}
-              </Link>
-            ),
-          )}
+          <div className="cx-nav-title">{t("cx.menu")}</div>
+          {items.map(({ href, label, icon: Icon }) => (
+            <Link key={href} href={href}
+              className={pathname === href ? "is-active" : undefined}
+              aria-current={pathname === href ? "page" : undefined}
+              onClick={() => setOpen(false)}>
+              <Icon size={20} />
+              {t(label)}
+            </Link>
+          ))}
         </nav>
 
         {/* decorative power tower */}
@@ -101,11 +87,11 @@ export default function CustomerSidebar() {
         </svg>
 
         <div className="cx-chat">
-          <strong>Chat with admin</strong>
-          <span>Questions about your bill or meter?</span>
+          <strong>{t("cx.chatTitle")}</strong>
+          <span>{t("cx.chatText")}</span>
           <a href={WHATSAPP} target="_blank" rel="noopener noreferrer">
             <MessageCircle size={16} />
-            Open WhatsApp
+            {t("cx.whatsapp")}
           </a>
         </div>
       </aside>
