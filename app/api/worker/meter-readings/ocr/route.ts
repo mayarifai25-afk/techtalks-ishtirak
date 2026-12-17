@@ -1,18 +1,21 @@
 // Path: app/api/worker/meter-readings/ocr/route.ts
 // Reads the number on a meter photo using the Gemini API (key stays on the server).
-// If Gemini is overloaded (503) it retries once, then falls back to a second model.
+// If Gemini is overloaded it retries once, then falls back to a second model.
 import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 
+export const maxDuration = 120;
+
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png"]);
 
-// Both can be changed from .env.local without touching the code
-const PRIMARY_MODEL = process.env.GEMINI_MODEL || "gemini-4-hydrogen";
-const FALLBACK_MODEL = process.env.GEMINI_FALLBACK_MODEL || "gemini-2.5-flash";
+// Both can be changed from .env.local / Vercel without touching the code
+const PRIMARY_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+const FALLBACK_MODEL =
+  process.env.GEMINI_FALLBACK_MODEL || "gemini-3.5-flash-lite";
 
-const ATTEMPT_TIMEOUT_MS = 20_000;
+const ATTEMPT_TIMEOUT_MS = 30_000;
 const RETRYABLE = new Set([500, 502, 503, 504]);
 
 const PROMPT = `You are reading a utility meter (water or electricity) from a photo.
@@ -44,8 +47,7 @@ async function callGemini(
   model: string,
   apiKey: string,
   mimeType: string,
-  base64: string,
-  thinking: Record<string, unknown>
+  base64: string
 ): Promise<CallResult> {
   try {
     const res = await fetch(
@@ -66,8 +68,7 @@ async function callGemini(
             },
           ],
           generationConfig: {
-            temperature: 0,
-            thinkingConfig: thinking,
+            thinkingConfig: { thinkingLevel: "low" },
             responseMimeType: "application/json",
             responseSchema: {
               type: "OBJECT",
@@ -136,25 +137,15 @@ export async function POST(req: NextRequest) {
     const base64 = Buffer.from(await photo.arrayBuffer()).toString("base64");
 
     // 1) primary model  2) primary again if it was only busy  3) fallback model
-    let result = await callGemini(
-      PRIMARY_MODEL,
-      apiKey,
-      photo.type,
-      base64,
-      { thinkingLevel: "low" }
-    );
+    let result = await callGemini(PRIMARY_MODEL, apiKey, photo.type, base64);
 
     if (!result.ok && RETRYABLE.has(result.status)) {
       await sleep(1500);
-      result = await callGemini(PRIMARY_MODEL, apiKey, photo.type, base64, {
-        thinkingLevel: "low",
-      });
+      result = await callGemini(PRIMARY_MODEL, apiKey, photo.type, base64);
     }
 
     if (!result.ok && FALLBACK_MODEL && FALLBACK_MODEL !== PRIMARY_MODEL) {
-      result = await callGemini(FALLBACK_MODEL, apiKey, photo.type, base64, {
-        thinkingBudget: 0,
-      });
+      result = await callGemini(FALLBACK_MODEL, apiKey, photo.type, base64);
     }
 
     if (!result.ok) {
