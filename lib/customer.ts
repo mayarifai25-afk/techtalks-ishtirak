@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { cacheLife, cacheTag } from "next/cache";
 import { cookies } from "next/headers";
+import { unstable_rethrow } from "next/navigation";
 import { getSql } from "./neon";
 import { getSessionUser } from "./session";
 
@@ -196,6 +197,7 @@ export const getCurrentCustomer = cache(
       }
       return { customer, error: null };
     } catch (e) {
+      unstable_rethrow(e);
       console.error("getCurrentCustomer failed:", e);
       return {
         customer: null,
