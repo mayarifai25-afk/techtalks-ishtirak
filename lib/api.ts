@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { unstable_rethrow } from "next/navigation";
 import { ZodError } from "zod";
 
 // Response shape follows TDD Section 5.2: { success, data } / { success, error: { code, message } }
@@ -25,6 +26,7 @@ export async function handle(fn: () => Promise<NextResponse>): Promise<NextRespo
   try {
     return await fn();
   } catch (e) {
+    unstable_rethrow(e);
     if (e instanceof ApiError) return fail(e.status, e.code, e.message);
     if (e instanceof ZodError) {
       const fields: Record<string, string> = {};
