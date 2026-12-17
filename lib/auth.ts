@@ -3,6 +3,7 @@ import { betterAuth, type BetterAuthOptions, type BetterAuthPlugin } from "bette
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { emailOTP } from "better-auth/plugins";
+import { after } from "next/server";
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { customers } from "@/db/customer-table";
@@ -872,8 +873,13 @@ export const auth = betterAuth({
       sendVerificationOnSignUp: false,
       overrideDefaultEmailVerification: true,
       sendVerificationOTP: ({ email, otp, type }) => {
-        void sendVerificationOtpEmail(email, otp, type).catch((error: unknown) => {
-          console.error("Email OTP delivery failed.", error);
+        // after() keeps the Vercel function alive until the email is sent.
+        after(async () => {
+          try {
+            await sendVerificationOtpEmail(email, otp, type);
+          } catch (error) {
+            console.error("Email OTP delivery failed.", error);
+          }
         });
         return Promise.resolve();
       },
