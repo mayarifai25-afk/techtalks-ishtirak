@@ -3,7 +3,6 @@
 A modern full-stack web application built for managing subscriptions and utility meter billings, featuring automated OCR processing for electricity meter readings.
 
 **Live demo:** https://techtalks-ishtirak.vercel.app
-**Demo video:** _(add link here)_
 
 ## Tech Stack
 * **Framework:** Next.js (App Router, TypeScript)
