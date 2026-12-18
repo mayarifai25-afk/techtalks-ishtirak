@@ -18,8 +18,10 @@ A modern full-stack web application built for managing subscriptions and utility
 ## Team
 
 * Maya
-* Yousef
-* Awi
+* Rabab
+* Fatime
+* Razan
+* Mariya
 
 Each member's contributions are tracked through Pull Requests and commits.
 
