@@ -33,7 +33,7 @@ function Stat({ icon, value, labelKey, tone = "", href }: { icon: string; value:
   return (
     <Link href={href} className="card stat" style={{ color: "inherit", textDecoration: "none" }}>
       <div className={`si ${tone}`}><Ic n={icon} /></div>
-      <div><b>{value}</b><span>{t(labelKey)}</span></div>
+      <div className="sv"><b className={String(value).length > 9 ? "long" : undefined}>{value}</b><span>{t(labelKey)}</span></div>
     </Link>
   );
 }
