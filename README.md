@@ -1,53 +1,94 @@
 # Ishtirak (اشتراك) - Subscription & Utility Billing Web App
 
-A modern full-stack web application built for managing subscriptions and utility meter billings, featuring automated OCR processing for electricity meters.
+A modern full-stack web application built for managing subscriptions and utility meter billings, featuring automated OCR processing for electricity meter readings.
 
-##  Tech Stack
+**Live demo:** https://techtalks-ishtirak.vercel.app
+**Demo video:** _(add link here)_
+
+## Tech Stack
 * **Framework:** Next.js (App Router, TypeScript)
-* **Styling:** Tailwind CSS
-* **Database :** PostgreSQL 
+* **UI:** React, Tailwind CSS
+* **Database:** PostgreSQL (hosted on Neon) with Drizzle ORM
+* **Authentication:** Better Auth (email OTP, email/password, Google)
+* **Email:** SMTP (Gmail)
+* **OCR:** Google Gemini
+* **Deployment:** Vercel
 
+## Prerequisites
+* **Node.js** `20.x` or higher
+* A **Neon** (PostgreSQL) database
+* A Gmail account with an **App Password** (for sending emails)
+* A Google Cloud **OAuth client** (for "Continue with Google")
 
-##  Prerequisites & Version Requirements
-Before running the project, make sure you have the following installed on your machine:
-* **Node.js:** Version `20.x` or higher (Recommended: `v26.x`)
+## Getting Started for Team Members
 
-##  Getting Started for Team Members
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/mayarifai25-afk/techtalks-ishtirak.git
+   cd techtalks-ishtirak
+   ```
 
-1. **Clone the repository:**
-   `git clone https://github.com/mayarifai25-afk/techtalks-ishtirak.git`
-   `cd techtalks-ishtirak`
+2. **Install dependencies**
+   ```bash
+   npm install
+   ```
 
-2. **Install dependencies:**
-   `npm install`
+3. **Create your `.env` file**
+   Copy `.env.example` to `.env` and fill in the values (see below).
+   Never commit `.env` or share real credentials in chats or issues.
 
-3. **Run the development server:**
-   `npm run dev`
+4. **Run the development server**
+   ```bash
+   npm run dev
+   ```
+   Open http://localhost:3000
 
-### Email and phone number authentication
+## Environment Variables
 
-Email signup and login use Better Auth's email/password flow. Email signup is
-verified with a 6-digit Better Auth email OTP delivered through Resend; the
-code expires in 5 minutes. Lebanese phone login uses the existing account
-password and requires the account's phone number. Never commit real credentials.
+| Variable | Description |
+|---|---|
+| `DATABASE_URL` | Neon connection string (pooled) |
+| `DATABASE_URL_UNPOOLED` | Neon direct connection string (migrations) |
+| `BETTER_AUTH_SECRET` | Random secret, 32+ characters |
+| `BETTER_AUTH_URL` | Public URL of the site (`http://localhost:3000` locally, your Vercel URL in production, no trailing `/`) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth credentials |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Email sending (use a Gmail App Password) |
+| `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` | Meter OCR |
 
-The authentication schema includes nullable `phone_number` and
-`phone_number_verified` columns. Apply the generated Drizzle migration with
-`npx drizzle-kit migrate` before deploying this change.
+## Authentication
 
-### Roles and staff accounts
+* **Customers** register with a 6-digit email OTP (valid for 10 minutes). Public registration always creates a `customer`; the role is never accepted from the client.
+* **Customers** can reset their password with an email OTP.
+* **Staff (workers/admins)** sign in at `/staff-login` with email and password, or with Google.
+* Google sign-in is for **existing accounts only** (it never creates a new user).
 
-Public registration always creates a `customer`; the role is stored in the
-existing `user.role` column and is not accepted from the client. Authenticated
-Admins can manage workers at `/admin/workers`. Creating a worker calls
-`POST /api/admin/workers` with only a name and `@ishtirak.com` email; the
-server assigns the `worker` role and sends a one-time password setup link.
-Additional Admin accounts can be created through `POST /api/admin/admins`,
-which accepts a name, email, and initial password. Neither endpoint returns
-passwords or invitation tokens.
-`GET /api/admin/dashboard` is Admin-only; `GET /api/me` returns the signed-in
-user's safe profile and database role.
+For Google login, add these in Google Cloud Console:
+* Authorized JavaScript origin: your site URL
+* Authorized redirect URI: `<your site URL>/api/auth/callback/google`
 
-Authentication setup, the one-off first-admin bootstrap, SQL ordering, and the
-manual auth verification checklist are documented in
-[docs/auth-setup.md](./docs/auth-setup.md).
+## Roles and Staff Accounts
+
+Authenticated Admins can manage workers at `/admin/workers`. Creating a worker calls `POST /api/admin/workers` with only a name and `@ishtirak.com` email; the server assigns the `worker` role and sends a one-time password setup link. Additional Admin accounts can be created through `POST /api/admin/admins`. Neither endpoint returns passwords or invitation tokens.
+`GET /api/admin/dashboard` is Admin-only; `GET /api/me` returns the signed-in user's safe profile and role.
+
+Authentication setup, the one-off first-admin bootstrap, SQL ordering, and the manual verification checklist are documented in [docs/auth-setup.md](./docs/auth-setup.md).
+
+## Database
+
+Schema is managed with Drizzle. Apply migrations with:
+```bash
+npx drizzle-kit migrate
+```
+
+## Deployment (Vercel)
+
+1. Import the GitHub repo into Vercel (Framework: Next.js).
+2. Add all environment variables from the table above.
+3. Deploy, then set `BETTER_AUTH_URL` to the production URL and **redeploy**.
+4. Add the production URL and callback URL to the Google OAuth client.
+
+## Team Workflow
+
+* Work on a branch (`git checkout -b feature/your-name`) and open a Pull Request into `main`.
+* Do not commit `.env` files or secrets.
+* Use a separate Neon branch for development, not the production database.
